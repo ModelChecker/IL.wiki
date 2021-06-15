@@ -10,9 +10,9 @@ Each system definition
 * may be abstracted by its associated properties.
 
 
-Formally, a transition system is a predicate _S_ of the form
+Formally, a transition system _S_ is a pair of predicates of the form
 
-_S = λ **i**:**δ**, **o**:**τ**, **s**:**σ**, **s'**:**σ** (I[**s**],T[**i**,**o**,**s**,**s'**])_
+_S = (λ **s**:**σ** I[**s**], λ **i**:**δ**, **o**:**τ**, **s**:**σ**, **s'**:**σ** T[**i**,**o**,**s**,**s'**])_
 
 where
 
@@ -22,9 +22,9 @@ where
 
 * _**s** = (s<sub>1</sub>, ..., s<sub>p</sub>)_ and _**s'** = (s<sub>1</sub>', ..., s<sub>p</sub>')_ are two tuples of _state variables_ of respective type _**σ** = (σ<sub>1</sub>, ..., σ<sub>p</sub>)_
 
-* _I_ is the system's _initial state condition_ expressed as an SMT-LIB formula over the state variables **s**.
+* _I[**s**]_ is the system's _initial state condition_ expressed as an SMT-LIB formula over the state variables **s**.
 
-* _T_ is the system's _transition relation_ expressed as an SMT-LIB formula over the input variables **i**, output variables **o**,  state variables **s**, and _next_ state variables **o**.
+* _T[**i**,**o**,**s**,**s'**]_ is the system's _transition relation_ expressed as an SMT-LIB formula over the input variables **i**, output variables **o**,  state variables **s**, and _next_ state variables **o**.
 
 ### Supported SMT-LIB commands
 
@@ -56,7 +56,7 @@ where
 * each _o<sub>i</sub>_ is an output variables of sort _τ<sub>i</sub>_;
 * each _s<sub>i</sub>_ is a current state variables of sort _σ<sub>i</sub>_;
 * the system's next state variables are not provided explicitly but are denoted by convention as primed version of the current state variables (_s<sub>i</sub>'_ for each _i_);
-* each _sub<sub>i</sub>_ has the form <tt>(_S<sub>i</sub>_ (_x<sub>1</sub> ⋅⋅⋅ x<sub>m<sub>i</sub></sub>_)) (_y<sub>1</sub> ⋅⋅⋅ y<sub>n<sub>i</sub></sub>_))</tt> where each _x_ is a variable of _S_ and each _y_ is a next state or an output variable of _S_ [to be checked].
+* each _sub<sub>i</sub>_ has the form <tt>(_S<sub>i</sub>_ (_x<sub>i<sub>1</sub></sub> ⋅⋅⋅ x<sub>i<sub>m</sub></sub>_)) (_y<sub>i<sub>1</sub></sub> ⋅⋅⋅ y<sub>i<sub>n</sub></sub>_))</tt> where each _x_ is a variable of _S_ and each _y_ is a next state or an output variable of _S_ [to be checked].
 * _I_ is an SMT-LIB formula over the current state variables;
 * _T_ is an SMT-LIB formula over all of the system's variables.
 
@@ -74,7 +74,23 @@ where
 
 where each of the attributes is optional and the order of the attributes can be arbitrary. A missing attribute stands for a default value. The default is <tt>()</tt> for <tt>:input</tt>, <tt>:output</tt>, <tt>:state</tt> and <tt>:sub</tt>, and <tt>true</tt> for <tt>:init</tt> and <tt>:trans</tt>.
 
-#### Requirements on _I_ and _T_
+#### Semantics
+
+Formally,
+
+_S = (λ **s**:**σ** I<sub>S</sub>[**s**], λ **i**:**δ**, **o**:**τ**, **s**:**σ**, **s'**:**σ** T<sub>S</sub>[**i**,**o**,**s**,**s'**])_
+
+where
+
+* _I<sub>S</sub> = I ∧ 􏰆􏰆∃* fst(S<sub>1</sub>)<sub>i</sub> ∧ ⋅⋅⋅ ∧ ∃* fst(S<sub>k</sub>_;
+
+* _T<sub>S</sub> = T ∧ 􏰆􏰆∃* (snd(S<sub>1</sub>) **x**<sub>i</sub> **y**<sub>i</sub>) ∧ ⋅⋅⋅ ∧ 􏰆􏰆∃* (snd(S<sub>k</sub>) **x**<sub>k</sub> **y**<sub>k</sub>) _;
+
+* _fst_ in the first pair project and _snd_ is the second;
+
+* for any formula _F_ the notation _∃* F_ denotes the existential closure of _F_.
+ 
+#### Sanity requirements on _I_ and _T_
 
 1. _I_ should denote a non-empty set of states.
 
@@ -90,4 +106,6 @@ _∀ i<sub>1</sub> ⋅⋅⋅ ∀ i<sub>m</sub> ∀ s<sub>1</sub> ⋅⋅⋅ ∀ s
 Note that _T_ is not required to be functional over inputs and current state, thus allowing the modeling of non-deterministic systems.
 
 
+#### Examples
 
+[to do]
