@@ -2,7 +2,6 @@
 
 Extension the SMT-LIB language with new commands to define and verify systems.
 
-
 Each system definition
 * is parametrized by a state signature, a sequence of sorted variables
 * can contain internal state variables;
@@ -61,6 +60,20 @@ where
 * _I_ is an SMT-LIB formula over the current state variables;
 * _T_ is an SMT-LIB formula over all of the system's variables.
 
+
+#### Alternative syntax
+
+<tt>(define-system _S_</tt><br>
+<tt>&nbsp; :input ((_i<sub>1</sub> δ<sub>1</sub>_)  ⋅⋅⋅ (_i<sub>m</sub> δ<sub>m</sub>_))</tt><br>
+<tt>&nbsp; :output ((_o<sub>1</sub> τ<sub>1</sub>_) ⋅⋅⋅ (_o<sub>n</sub> τ<sub>n</sub>_))</tt><br>
+<tt>&nbsp; :state ((_s<sub>1</sub> σ<sub>1</sub>_) ⋅⋅⋅ (_s<sub>p</sub> σ<sub>p</sub>_))</tt><br>
+<tt>&nbsp; :sub (_sub<sub>1</sub> ⋅⋅⋅ sub<sub>k</sub>_) ; subsystems</tt><br>
+<tt>&nbsp; :init _I_</tt><br>
+<tt>&nbsp; :trans _T_</tt><br>
+<tt>)</tt>
+
+where each of the attributes is optional and the order of the attributes can be arbitrary. A missing attribute stands for a default value. The default is <tt>()</tt> for <tt>:input</tt>, <tt>:output</tt>, <tt>:state</tt> and <tt>:sub</tt>, and <tt>true</tt> for <tt>:init</tt> and <tt>:trans</tt>.
+
 #### Requirements on _I_ and _T_
 
 1. _I_ should denote a non-empty set of states.
@@ -74,6 +87,7 @@ A sufficient condition for (2) is that _T_ is the the following formula is valid
 
 _∀ i<sub>1</sub> ⋅⋅⋅ ∀ i<sub>m</sub> ∀ s<sub>1</sub> ⋅⋅⋅ ∀ s<sub>q</sub> ∃ o<sub>1</sub> ⋅⋅⋅ ∃ o<sub>n</sub> ∃ s<sub>1</sub>' ⋅⋅⋅ ∃ s<sub>q</sub>' T_
 
+Note that _T_ is not required to be functional over inputs and current state, thus allowing the modeling of non-deterministic systems.
 
 
-Welcome to the test wiki!
+
