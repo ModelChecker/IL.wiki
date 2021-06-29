@@ -56,7 +56,7 @@ where
 * each _o<sub>i</sub>_ is an output variables of sort _τ<sub>i</sub>_;
 * each _s<sub>i</sub>_ is a current state variables of sort _σ<sub>i</sub>_;
 * the system's next state variables are not provided explicitly but are denoted by convention as primed version of the current state variables (_s<sub>i</sub>'_ for each _i_);
-* each _sub<sub>i</sub>_ has the form <tt>(_S<sub>i</sub>_ (_x<sub>i<sub>1</sub></sub> ⋅⋅⋅ x<sub>i<sub>m</sub></sub>_)) (_y<sub>i<sub>1</sub></sub> ⋅⋅⋅ y<sub>i<sub>n</sub></sub>_))</tt> where each _x_ is a variable of _S_ and each _y_ is a next state or an output variable of _S_ [to be checked].
+* each _sub<sub>i</sub>_ has the form <tt>(_S<sub>i</sub>_ (_x<sub>i<sub>1</sub></sub> ⋅⋅⋅ x<sub>i<sub>m</sub></sub>_) (_y<sub>i<sub>1</sub></sub> ⋅⋅⋅ y<sub>i<sub>n</sub></sub>_))</tt> where each _x_ is a variable of _S_ and each _y_ is a next state or an output variable of _S_ [to be checked].
 * _I_ is an SMT-LIB formula over the current state variables;
 * _T_ is an SMT-LIB formula over all of the system's variables.
 
@@ -76,15 +76,15 @@ where each of the attributes is optional and the order of the attributes can be 
 
 #### Semantics
 
-Formally,
+Formally, _S_ is the pair
 
 _S = (λ **s**:**σ** I<sub>S</sub>[**s**], λ **i**:**δ**, **o**:**τ**, **s**:**σ**, **s'**:**σ** T<sub>S</sub>[**i**,**o**,**s**,**s'**])_
 
 where
 
-* _I<sub>S</sub> = I ∧ 􏰆􏰆∃* fst(S<sub>1</sub>)<sub>i</sub> ∧ ⋅⋅⋅ ∧ ∃* fst(S<sub>k</sub>_;
+* _I<sub>S</sub> = I ∧ 􏰆􏰆∃* fst(S<sub>1</sub>)<sub>i</sub> ∧ ⋅⋅⋅ ∧ ∃* fst(S<sub>k</sub>)_;
 
-* _T<sub>S</sub> = T ∧ 􏰆􏰆∃* (snd(S<sub>1</sub>) **x**<sub>i</sub> **y**<sub>i</sub>) ∧ ⋅⋅⋅ ∧ 􏰆􏰆∃* (snd(S<sub>k</sub>) **x**<sub>k</sub> **y**<sub>k</sub>) _;
+* _T<sub>S</sub> = T ∧ 􏰆􏰆∃* (snd(S<sub>1</sub>) **x**<sub>i</sub> **y**<sub>i</sub>) ∧ ⋅⋅⋅ ∧ 􏰆􏰆∃* (snd(S<sub>k</sub>) **x**<sub>k</sub> **y**<sub>k</sub>)_;
 
 * _fst_ in the first pair project and _snd_ is the second;
 
@@ -96,7 +96,7 @@ where
 
 2. _T_ should denote a right-total relation over states that also imposes no constraints on the value of the input variables.
 
-The totality restriction ensures that there are no _stuck_ states: from any state and for any possible input there is a possible output and next state. (As usual, this is with no loss of generality as a system's with a final state can be modeled as one with a self-loop.)
+The totality restriction ensures that there are no _stuck_ states: from any state and for any possible input there is a possible output and next state. (As usual, this is with no loss of generality as a system with a final state can be modeled as one with a self-loop.)
 
 A necessary and sufficient condition for (1) is that _I_ is satisfiable (in the relevant background theory).
 A sufficient condition for (2) is that _T_ is the the following formula is valid (in the relevant theory): 
