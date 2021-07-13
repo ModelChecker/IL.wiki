@@ -134,7 +134,7 @@ and <tt>:sub</tt>.
 
 Formally, _S_ is the pair
 
-_S = (λ **s**:**σ** I<sub>S</sub>[**s**], λ **i**:**δ** λ **o**:**τ** λ **s**:**σ** λ **s'**:**σ** T<sub>S</sub>[**i**,**o**,**s**,**s'**])_
+_S = (λ**s**:**σ** I<sub>S</sub>[**s**], λ**i**:**δ** λ**o**:**τ** λ**s**:**σ** λ**s'**:**σ** T<sub>S</sub>[**i**,**o**,**s**,**s'**])_
 
 defining a transitions systems with initial state condition _I<sub>S</sub>_ and
 transition relation _T<sub>S</sub>_ where
@@ -145,7 +145,8 @@ transition relation _T<sub>S</sub>_ where
 
 * _fst_ in the first pair projection and _snd_ is the second;
 
-* for any predicate _λ**z**F[**z**]_ the notation _∃^ F_ denotes the existential closure of _F_.
+* for any predicate _λ**z**F[**z**]_ there _F_ is a formula with free variables _**z**_,
+  the notation _∃^ F_ denotes the existential closure of _F_.
 
 #### Sanity requirements on _I_ and _T_
 
