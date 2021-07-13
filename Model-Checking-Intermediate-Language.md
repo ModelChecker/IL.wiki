@@ -136,16 +136,17 @@ Formally, _S_ is the pair
 
 _S = (λ **s**:**σ** I<sub>S</sub>[**s**], λ **i**:**δ**, **o**:**τ**, **s**:**σ**, **s'**:**σ** T<sub>S</sub>[**i**,**o**,**s**,**s'**])_
 
-where
+defining a transitions systems with initial state condition _I<sub>S</sub>_ and
+transition relation _T<sub>S</sub>_ where
 
-* _I<sub>S</sub> = I ∧ 􏰆􏰆∃* fst(S<sub>1</sub>)<sub>i</sub> ∧ ⋅⋅⋅ ∧ ∃* fst(S<sub>k</sub>)_;
+* _I<sub>S</sub> = I ∧ ∃^ fst(S<sub>1</sub>)<sub>i</sub> ∧ ⋅⋅⋅ ∧ ∃^ fst(S<sub>k</sub>)_;
 
-* _T<sub>S</sub> = T ∧ 􏰆􏰆∃* (snd(S<sub>1</sub>) **x**<sub>i</sub> **y**<sub>i</sub>) ∧ ⋅⋅⋅ ∧ 􏰆􏰆∃* (snd(S<sub>k</sub>) **x**<sub>k</sub> **y**<sub>k</sub>)_;
+* _T<sub>S</sub> = T ∧ ∃^ (snd(S<sub>1</sub>) **x**<sub>i</sub> **y**<sub>i</sub>) ∧ ⋅⋅⋅ ∧ ∃^ (snd(S<sub>k</sub>) **x**<sub>k</sub> **y**<sub>k</sub>)_;
 
-* _fst_ in the first pair project and _snd_ is the second;
+* _fst_ in the first pair projection and _snd_ is the second;
 
-* for any formula _F_ the notation _∃* F_ denotes the existential closure of _F_.
- 
+* for any formula _F_ the notation _∃^ F_ denotes the existential closure of _F_.
+
 #### Sanity requirements on _I_ and _T_
 
 1. _I_ should denote a non-empty set of states.
