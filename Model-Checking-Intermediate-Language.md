@@ -134,7 +134,7 @@ and <tt>:sub</tt>.
 
 Formally, _S_ is the pair
 
-_S = (λ **s**:**σ** I<sub>S</sub>[**s**], λ **i**:**δ**, **o**:**τ**, **s**:**σ**, **s'**:**σ** T<sub>S</sub>[**i**,**o**,**s**,**s'**])_
+_S = (λ **s**:**σ** I<sub>S</sub>[**s**], λ **i**:**δ** λ **o**:**τ** λ **s**:**σ** λ **s'**:**σ** T<sub>S</sub>[**i**,**o**,**s**,**s'**])_
 
 defining a transitions systems with initial state condition _I<sub>S</sub>_ and
 transition relation _T<sub>S</sub>_ where
