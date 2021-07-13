@@ -145,7 +145,7 @@ transition relation _T<sub>S</sub>_ where
 
 * _fst_ in the first pair projection and _snd_ is the second;
 
-* for any formula _F_ the notation _∃^ F_ denotes the existential closure of _F_.
+* for any predicate _λ**z**F[**z**]_ the notation _∃^ F_ denotes the existential closure of _F_.
 
 #### Sanity requirements on _I_ and _T_
 
