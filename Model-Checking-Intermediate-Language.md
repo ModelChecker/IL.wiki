@@ -1,14 +1,22 @@
+## Model Checking Intermediate Language (Draft)
+
+The Model Checking Intermediate Language (MoChIL, for short) is an intermediate language meant to be a common input and output standard for model checker for finite- *and* infinite-state systems.
+
+
 ### General Design Philosophy
 
-Extension the SMT-LIB language with new commands to define and verify systems.
+MoChIL is an extension the SMT-LIB language with new commands to define and verify systems.
+It allows the definition of (finite or infinite-state) multicomponent synchronous reactive systems.
+It also allows the specification and checking of state invariants and transition invariants, possibly under fairness conditions on input values. 
 
-Each system definition
-* is parametrized by a state signature, a sequence of sorted variables
+It assumes a linear notion of time and hence has a standard trace-based semantics.
+
+Each system definition:
+* is parametrized by a state signature, a sequence of sorted variables;
 * can contain internal state variables;
 * is hierarchical: may include (λ applications) instances of previously defined systems as subsystems;
 * may be associated to (proved) state invariants (one-state properties) and transition invariants (two-properties);
 * may be abstracted by its associated properties.
-
 
 Formally, a transition system _S_ is a pair of predicates of the form
 
@@ -16,11 +24,11 @@ _S = (λ **s**:**σ** I[**s**], λ **i**:**δ**, **o**:**τ**, **s**:**σ**, **s
 
 where
 
-* _**i** = (i<sub>1</sub>, ..., i<sub>m</sub>)_ is a tuple of _input variables_ of respective type _**δ** = (δ<sub>1</sub>, ..., δ<sub>m</sub>,)_
+* _**i** = (i<sub>1</sub>, ..., i<sub>m</sub>)_ is a tuple of _input variables_ of type _**δ** = (δ<sub>1</sub>, ..., δ<sub>m</sub>)_
 
-* _**o** = (o<sub>1</sub>, ..., o<sub>n</sub>)_ is a tuple of _output variables_ of respective type _**τ** = (τ<sub>1</sub>, ..., τ<sub>n</sub>,)_
+* _**o** = (o<sub>1</sub>, ..., o<sub>n</sub>)_ is a tuple of _output variables_ of type _**τ** = (τ<sub>1</sub>, ..., τ<sub>n</sub>)_
 
-* _**s** = (s<sub>1</sub>, ..., s<sub>p</sub>)_ and _**s'** = (s<sub>1</sub>', ..., s<sub>p</sub>')_ are two tuples of _state variables_ of respective type _**σ** = (σ<sub>1</sub>, ..., σ<sub>p</sub>)_
+* _**s** = (s<sub>1</sub>, ..., s<sub>p</sub>)_ and _**s'** = (s<sub>1</sub>', ..., s<sub>p</sub>')_ are two tuples of _state variables_ both of type _**σ** = (σ<sub>1</sub>, ..., σ<sub>p</sub>)_
 
 * _I[**s**]_ is the system's _initial state condition_ expressed as an SMT-LIB formula over the state variables **s**.
 
@@ -30,13 +38,15 @@ where
 
 <tt>(declare-sort _s n_)</tt>
 
-<tt>(declare-enum-sort _s_ (_c<sub>1</sub> ⋅⋅⋅ c<sub>n</sub>_))</tt>
-
 <tt>(define-sort _s_ (_u<sub>1</sub> ⋅⋅⋅ u<sub>n</sub>_) _τ_)</tt>
   
 <tt>(declare-const _c σ_)</tt>
 
 <tt>(define-fun _f_ ((_x<sub>1</sub> σ<sub>1</sub>_) ··· (_x<sub>n</sub> σ<sub>n</sub>_)) _σ  t_)</tt>
+
+
+
+<tt>(declare-enum-sort _s_ (_c<sub>1</sub> ⋅⋅⋅ c<sub>n</sub>_))</tt>
 
 ### System definition command
 
