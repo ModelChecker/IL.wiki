@@ -1,9 +1,9 @@
-## Model Checking Intermediate Language (Draft)
+# Model Checking Intermediate Language (Draft)
 
 The Model Checking Intermediate Language (MoChIL, for short) is an intermediate language meant to be a common input and output standard for model checker for finite- *and* infinite-state systems.
 
 
-### General Design Philosophy
+## General Design Philosophy
 
 MoChIL is an extension the SMT-LIB language with new commands to define and verify systems.
 It allows the definition of (finite or infinite-state) multicomponent synchronous reactive systems.
@@ -34,7 +34,7 @@ where
 
 * _T[**i**,**o**,**s**,**s'**]_ is the system's _transition relation_ expressed as an SMT-LIB formula over the input variables **i**, output variables **o**,  state variables **s**, and _next_ state variables **o**.
 
-### Supported SMT-LIB commands
+## Supported SMT-LIB commands
 
 SMT-LIB is a command-based language with LISP-like syntax designed to be a common input/output language for SMT solvers.
 I
@@ -81,14 +81,15 @@ MoChIL adopts the following SMT-LIB commands:
   (e.g., quantifier-free, linear, etc.).
 
 
-### MoChIL-specific commands
+## MoChIL-specific commands
 
-* <tt>(declare-enum-sort _s_ (_c<sub>1</sub> ⋅⋅⋅ c<sub>n</sub>_))</tt>
+### Enumeration declaration
 
-  Defines _s_ to be an enumerative type with (distinct) values _c<sub>1</sub>_, ..., _c<sub>n</sub>_.
+<tt>(declare-enum-sort _s_ (_c<sub>1</sub> ⋅⋅⋅ c<sub>n</sub>_))</tt>
 
+Declares _s_ to be an enumerative type with (distinct) values _c<sub>1</sub>_, ..., _c<sub>n</sub>_.
 
-#### System definition command
+### System definition command
 
 <tt>(define-system _S_</tt><br>
 <tt>&nbsp; ((_i<sub>1</sub> δ<sub>1</sub>_)  ⋅⋅⋅ (_i<sub>m</sub> δ<sub>m</sub>_)) ; input vars </tt><br>
@@ -105,7 +106,7 @@ where
 * each _i<sub>i</sub>_ is an input variable of sort _δ<sub>i</sub>_;
 * each _o<sub>i</sub>_ is an output variables of sort _τ<sub>i</sub>_;
 * each _s<sub>i</sub>_ is a current state variables of sort _σ<sub>i</sub>_;
-* the system's next state variables are not provided explicitly but are denoted by convention as primed version of the current state variables (_s<sub>i</sub>'_ for each _i_);
+* the system's next state variables are not provided explicitly but are denoted by convention as primed versions of the current state variables (_s<sub>i</sub>'_ for each _i_);
 * each _sub<sub>i</sub>_ has the form <tt>(_S<sub>i</sub>_ (_x<sub>i<sub>1</sub></sub> ⋅⋅⋅ x<sub>i<sub>m</sub></sub>_) (_y<sub>i<sub>1</sub></sub> ⋅⋅⋅ y<sub>i<sub>n</sub></sub>_))</tt> where each _x_ is a variable of _S_ and each _y_ is a next state or an output variable of _S_ [to be checked].
 * _I_ is an SMT-LIB formula over the current state variables;
 * _T_ is an SMT-LIB formula over all of the system's variables.
@@ -122,7 +123,12 @@ where
 <tt>&nbsp; :trans _T_</tt><br>
 <tt>)</tt>
 
-where each of the attributes is optional and the order of the attributes can be arbitrary. A missing attribute stands for a default value. The default is <tt>()</tt> for <tt>:input</tt>, <tt>:output</tt>, <tt>:state</tt> and <tt>:sub</tt>, and <tt>true</tt> for <tt>:init</tt> and <tt>:trans</tt>.
+where each piece of the definition is provided as an SMT-LIB attribute-value pair.
+Each of the attributes is optional and the order of the attributes can be arbitrary. 
+A missing attribute stands for a default value. 
+The default value is <tt>true</tt> for <tt>:init</tt> and <tt>:trans</tt>
+and is the empty list <tt>()</tt> for attributes <tt>:input</tt>, <tt>:output</tt>, <tt>:state</tt> 
+and <tt>:sub</tt>.
 
 #### Semantics
 
