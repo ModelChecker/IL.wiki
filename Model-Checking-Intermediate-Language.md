@@ -36,19 +36,59 @@ where
 
 ### Supported SMT-LIB commands
 
-<tt>(declare-sort _s n_)</tt>
+SMT-LIB is a command-based language with LISP-like syntax designed to be a common input/output language for SMT solvers.
+I
 
-<tt>(define-sort _s_ (_u<sub>1</sub> ⋅⋅⋅ u<sub>n</sub>_) _τ_)</tt>
-  
-<tt>(declare-const _c σ_)</tt>
+MoChIL adopts the following SMT-LIB commands:
 
-<tt>(define-fun _f_ ((_x<sub>1</sub> σ<sub>1</sub>_) ··· (_x<sub>n</sub> σ<sub>n</sub>_)) _σ  t_)</tt>
+* <tt>(declare-sort _s n_)</tt>
+
+   Declares _s_ to be a sort symbol (i.e., type constructor) of arity _n_.
+   Examples:
+   ```scheme
+   (declare-sort A 0)
+   (declare-sort Set 1)
+   ; possible sorts: A, (Set A), (Set (Set A)), ...
+   ```
+
+* <tt>(define-sort _s_ (_u<sub>1</sub> ⋅⋅⋅ u<sub>n</sub>_) _τ_)</tt>
+
+  Defines _s_ as synonym of a parametric type represented _τ_ with parameters _u<sub>1</sub> ⋅⋅⋅ u<sub>n</sub>_.
+   Examples:
+   ```scheme
+   (declare-sort NestedSet (X) (Set (Set X))
+   ; possible sorts: (NestedSet A), ...
+   ```
+
+* <tt>(declare-const _c σ_)</tt>
+
+  Declares a constant _c_ of sort _σ_
+   Examples:
+   ```scheme
+   (declare-const a A)
+   (declare-const n Int)
+   ```
+
+* <tt>(define-fun _f_ ((_x<sub>1</sub> σ<sub>1</sub>_) ··· (_x<sub>n</sub> σ<sub>n</sub>_)) _σ  t_)</tt>
+
+  Defines a (non-recursive) function _f_ with inputs _x<sub>1</sub>_, ..., _x<sub>n_ 
+  (of respective _σ<sub>1</sub>_, ..., _σ<sub>n</sub>_), output of sort _σ_, and body _t_.
+
+* <tt>(set-logic _L_)</tt>
+
+  Defines _data logic_ of the problem, that is, the background theories of relevant datatypes
+  (e.g., integers, reals, bit vectors, and so on) as well as the language of allowed logical constraints 
+  (e.g., quantifier-free, linear, etc.).
 
 
+### MoChIL-specific commands
 
-<tt>(declare-enum-sort _s_ (_c<sub>1</sub> ⋅⋅⋅ c<sub>n</sub>_))</tt>
+* <tt>(declare-enum-sort _s_ (_c<sub>1</sub> ⋅⋅⋅ c<sub>n</sub>_))</tt>
 
-### System definition command
+  Defines _s_ to be an enumerative type with (distinct) values _c<sub>1</sub>_, ..., _c<sub>n</sub>_.
+
+
+#### System definition command
 
 <tt>(define-system _S_</tt><br>
 <tt>&nbsp; ((_i<sub>1</sub> δ<sub>1</sub>_)  ⋅⋅⋅ (_i<sub>m</sub> δ<sub>m</sub>_)) ; input vars </tt><br>
