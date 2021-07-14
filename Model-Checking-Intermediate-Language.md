@@ -32,51 +32,50 @@ where
 
 * _I[**s**]_ is the system's _initial state condition_ expressed as an SMT-LIB formula over the state variables **s**.
 
-* _T[**i**,**o**,**s**,**s'**]_ is the system's _transition relation_ expressed as an SMT-LIB formula over the input variables **i**, output variables **o**,  state variables **s**, and _next_ state variables **o**.
+* _T[**i**,**o**,**s**,**s'**]_ is the system's _transition relation_ expressed as an SMT-LIB formula over the input variables **i**, output variables **o**,  state variables **s**, and _next_ state variables **s'**.
 
 ## Supported SMT-LIB commands
 
 SMT-LIB is a command-based language with LISP-like syntax designed to be a common input/output language for SMT solvers.
-I
 
 MoChIL adopts the following SMT-LIB commands:
 
 * <tt>(declare-sort _s n_)</tt>
 
-   Declares _s_ to be a sort symbol (i.e., type constructor) of arity _n_.
-   Examples:
-   ```scheme
-   (declare-sort A 0)
-   (declare-sort Set 1)
-   ; possible sorts: A, (Set A), (Set (Set A)), ...
-   ```
+  Declares _s_ to be a sort symbol (i.e., type constructor) of arity _n_.
+  Examples:
+  ```scheme
+  (declare-sort A 0)
+  (declare-sort Set 1)
+  ; possible sorts: A, (Set A), (Set (Set A)), ...
+  ```
 
 * <tt>(define-sort _s_ (_u<sub>1</sub> ⋅⋅⋅ u<sub>n</sub>_) _τ_)</tt>
 
-  Defines _s_ as synonym of a parametric type represented _τ_ with parameters _u<sub>1</sub> ⋅⋅⋅ u<sub>n</sub>_.
-   Examples:
-   ```scheme
-   (declare-sort NestedSet (X) (Set (Set X))
-   ; possible sorts: (NestedSet A), ...
-   ```
+  Defines _s_ as synonym of a parametric type _τ_ with parameters _u<sub>1</sub> ⋅⋅⋅ u<sub>n</sub>_.
+  Examples:
+  ```scheme
+  (declare-sort NestedSet (X) (Set (Set X)))
+  ; possible sorts: (NestedSet A), ...
+  ```
 
 * <tt>(declare-const _c σ_)</tt>
 
-  Declares a constant _c_ of sort _σ_
-   Examples:
-   ```scheme
-   (declare-const a A)
-   (declare-const n Int)
-   ```
+  Declares a constant _c_ of sort _σ_.
+  Examples:
+  ```scheme
+  (declare-const a A)
+  (declare-const n Int)
+  ```
 
 * <tt>(define-fun _f_ ((_x<sub>1</sub> σ<sub>1</sub>_) ··· (_x<sub>n</sub> σ<sub>n</sub>_)) _σ  t_)</tt>
 
   Defines a (non-recursive) function _f_ with inputs _x<sub>1</sub>_, ..., _x<sub>n_ 
-  (of respective _σ<sub>1</sub>_, ..., _σ<sub>n</sub>_), output of sort _σ_, and body _t_.
+  (of respective sort _σ<sub>1</sub>_, ..., _σ<sub>n</sub>_), output sort _σ_, and body _t_.
 
 * <tt>(set-logic _L_)</tt>
 
-  Defines _data logic_ of the problem, that is, the background theories of relevant datatypes
+  Defines the model's _data logic_, that is, the background theories of relevant datatypes
   (e.g., integers, reals, bit vectors, and so on) as well as the language of allowed logical constraints 
   (e.g., quantifier-free, linear, etc.).
 
@@ -127,7 +126,7 @@ where each piece of the definition is provided as an SMT-LIB attribute-value pai
 Each of the attributes is optional and the order of the attributes can be arbitrary. 
 A missing attribute stands for a default value. 
 The default value is <tt>true</tt> for <tt>:init</tt> and <tt>:trans</tt>
-and is the empty list <tt>()</tt> for attributes <tt>:input</tt>, <tt>:output</tt>, <tt>:state</tt> 
+and the empty list <tt>()</tt> for attributes <tt>:input</tt>, <tt>:output</tt>, <tt>:state</tt> 
 and <tt>:sub</tt>.
 
 #### Semantics
@@ -154,10 +153,11 @@ transition relation _T<sub>S</sub>_ where
 
 2. _T_ should denote a right-total relation over states that also imposes no constraints on the value of the input variables.
 
-The totality restriction ensures that there are no _stuck_ states: from any state and for any possible input there is a possible output and next state. (As usual, this is with no loss of generality as a system with a final state can be modeled as one with a self-loop.)
+The totality restriction ensures that there are no _stuck_ states: from any state and for any possible input there is a possible output and next state. 
+(As usual, this is with no loss of generality as a system with a final state can be modeled as one with a self-loop.)
 
-A necessary and sufficient condition for (1) is that _I_ is satisfiable (in the relevant background theory).
-A sufficient condition for (2) is that _T_ is the the following formula is valid (in the relevant theory): 
+A necessary and sufficient condition for (1) is that _I_ is satisfiable in the (previously specified) background theory.
+A sufficient condition for (2) is that the following formula is valid in the background theory: 
 
 _∀ i<sub>1</sub> ⋅⋅⋅ ∀ i<sub>m</sub> ∀ s<sub>1</sub> ⋅⋅⋅ ∀ s<sub>q</sub> ∃ o<sub>1</sub> ⋅⋅⋅ ∃ o<sub>n</sub> ∃ s<sub>1</sub>' ⋅⋅⋅ ∃ s<sub>q</sub>' T_
 
