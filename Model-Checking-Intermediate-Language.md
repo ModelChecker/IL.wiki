@@ -311,11 +311,92 @@ where
 
 Let _I<sub>S</sub>_ and _T<sub>S</sub>_ be respectively the initial state condition and transition predicate of _S_.
 
-The command succeeds if every _i<sub>i</sub>_ is invariant for _S_ under the assumptions a<sub>i</sub>_ ∧  ̇ ̇ ̇ ∧ _a<sub>n</sub>_, that is, if 
+The command succeeds if every _i<sub>i</sub>_ is invariant for _S_ under the assumptions a<sub>i</sub>_ ∧ ⋅⋅⋅ ∧ _a<sub>n</sub>_, that is, if 
 
-(I<sub>S</sub> ∧ always T<sub>S</sub>) ∧ _a<sub>i</sub>_ ∧  ̇ ̇ ̇ ∧ _a<sub>n</sub>_ →  always (_g<sub>i</sub>_ ∧  ̇ ̇ ̇ ∧ _g<sub>n</sub>_)
+(I<sub>S</sub> ∧ always T<sub>S</sub>) ∧ _a<sub>i</sub>_ ∧ ⋅⋅⋅ ∧ _a<sub>n</sub>_ → always (_g<sub>i</sub>_ ∧ ⋅⋅⋅ ∧ _g<sub>n</sub>_)
 
 is a valid LTL formula (over the chosen background theory).
 
 Each conjecture _c<sub>i</sub>_ is a _possible_ auxiliary invariant of _S_. If it is indeed invariant, it may be used to help prove the properties _p<sub>i</sub>_.
+
+#### Examples
+
+```scheme
+  (define-fun occurs ( (e (Event Int)) ) Bool
+    (distinct e none)
+  )
+
+  (verify-system NonDetArbiter
+    :input ( (r1 (Event Int)) (r2 (Event Int)) )
+    :output ( (g1 (Event Int)) (g2 (Event Int)) )
+    :properties (
+      (=> (occurs g1) (occurs r1))
+      (=> (occurs g2) (occurs r2))
+      (not (and (occurs g1) (occurs g2)))
+      (=> (and (occurs r1) (occurs r2)) 
+          (or (occurs g1) (occurs g2))) 
+    ) 
+  )
+
+  (define-fun toInt ((b Bool)) Int
+    (ite b 1 0)
+  )
+
+  (define-fun count ( (b2 Bool) (b1 Bool) (b0 Bool) ) Bool
+    (+ (* 4 (toInt b2)) (* 2 (toInt b1)) (toInt b0))
+  )
+
+  (verify-system ThreeBitCounter
+    :input ( (inc Bool) (start Bool) )
+    :output ( (o0 Bool) (o1 Bool) (o2 Bool) )
+    :state ( (c0 Bool) (c1 Bool) (c2 Bool) )
+    :properties (
+      (=> start (= (count o2 o1 o0)))
+      (=> (historically (not inc)) (= (count o2 o1 o0) 0))
+      (=> inc (> (count o2' o1' o0') (count o2 o1 o0)))
+      (let ((n (count o2 o1 o0)))
+        (=> (and inc (< n 7)) 
+            (> (count o2' o1' o0') n)))
+    )
+  )
+
+  (define-system DelayedCounter
+    :input ( (inc Bool) (start Bool) )
+    :output ( (n Int) )
+    :state ( (next int) )
+    :init (and 
+      (= n 0) 
+      (= next (ite (and int (not start)) 0 1)) 
+    )
+    :trans (and 
+      (= n next) 
+      (= next' (ite start 0
+                 (ite int (ite (= n 7) 0 (+ next 1))
+                   next)))
+    )
+  )
+
+  (define-system CountObserver
+    :input ( (inc Bool) (start Bool) )
+    :output ( (n1 Int) (n2 Int) )
+    :state ( (o0 Bool) (o1 Bool) (o2 Bool) )
+    :subs ( (ThreeBitCounter (int start) (o0 o1 o2))
+            (DelayedCounter (int start) (n2))
+    )
+    :init (= n1 (count o2 o1 o0))
+    :trans (= n1 (count o2 o1 o0))
+  )
+
+  (verify-system CountObserver
+    :input ( (inc Bool) (start Bool) )
+    :output ( (n1 Int) (n2 Int) )
+    :state ( (o0 Bool) (o1 Bool) (o2 Bool) )
+    :properties (and
+      (= n1 n2)
+      (since start (= n1 n2)
+      (=> (once start) (since start (= n1 n2)))
+    )
+  )
+
+
 
