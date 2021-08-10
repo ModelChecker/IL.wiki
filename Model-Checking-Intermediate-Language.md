@@ -166,4 +166,122 @@ Note that _T_ is not required to be functional over inputs and current state, th
 
 #### Examples
 
-[to do]
+(Adapted from "Principles of Cyber-Physical Systems" by R. Alur, 2015)
+
+
+  ```scheme
+  (define-system Delay
+    :input ( (in Int) )
+    :output ( (out Int) )
+    :state ( (s1 Int) )
+    :init (= s1 0)
+    :trans (and (= out s)
+                (= s' in)
+    )
+  )
+
+  (define-system Delay2
+    :input ( (in Int) )
+    :output ( (out Int) )
+    :state ( (s1 Int) )
+    :init (<= 0 s1 10) ; more than one possible initial state
+    :trans (and (= out s)
+                (= s' in)
+    )
+  )
+
+
+  (define-enum-sort LightStatus (on off))
+
+  (define-system TimedSwitch
+    :input ( (press Bool) )
+    :output ( (sig Bool) )
+    :state ( (s LightStatus) (s2 Int) )
+    :init (and (= s off)
+               (= n 0)
+    )
+    :trans (and
+      (= sig s)
+      (let ((off-off (and (= s off) (not press) (= s' off))) 
+            (off-on (and (= s off) press (= s' on)))
+            (on-on (and (= s on) (not press) (= s' on) (= n' (+ n 1))))
+            (on-off (and (= s on) (or press (> n 9)) (= s' off) (= n' 0))) 
+           )
+       (or off-off off-on on-off on-on) 
+      )
+    )
+  )
+
+  (declare-dataype Event (par (X)
+    (none)
+    (some (val X))
+  ))
+
+  (define-system NonDetArbiter
+    :input ( (req1 (Event Int)) (req2 (Event Int)) )
+    :output ( (gran1 (Event Int)) (gran2 (Event Int)) )
+    :state ( (s1 Bool) )
+    :init true
+    :trans (and
+      (=> (= req1 req2 none) 
+          (= gran1 gran2 none))
+      (=> (and (distinct req1 none) (= req2 none))
+          (and (= gran1 req1) (= gran2 none)))
+      (=> (and (= req1 none) (distinct req2 none))
+          (and (= gran1 none) (= gran2 req2)))
+      (=> (and (distinct req1 none) (distinct req2 none))
+          (ite s1
+            (and (= gran1 req1) (= gran2 none))
+            (and (= gran1 none) (= gran2 req2))))
+    ) 
+  )
+
+  (define-system DoubleDelay
+    :input ( (in Int) )
+    :output ( (out Int) )
+    :state ( (temp Int) )
+    :sub ( (Delay (in) (temp)) 
+           (Delay (temp) (out)) )
+    :init true
+    :trans true
+  )
+
+  (define-system Latch
+    :input ( (set Bool) (reset Bool) )
+    :output ( (out Bool) )
+    :state ( (s Bool) )
+    :init true
+    :trans (and
+      (= out s)
+      (=> (and (not set) (not reset)) (not s'))
+      (=> (and set (not reset)) s')
+      (=> (and (not set) reset) (not s'))
+    )
+  )
+
+  (define-system OneBitCounter
+    :input ( (inc Bool) (start Bool) )
+    :output ( (out Bool) (carry Bool) )
+    :state ( (set Bool) (reset Bool) )
+    :sub ( (Latch (set reset) (out)) ) 
+    :trans (and
+      (= set (and inc (not reset)))
+      (= reset (or carry start))
+      (= carry (and inc out))
+    )
+  )
+
+  (define-system ThreeBitCounter
+    :input ( (inc Bool) (start Bool) )
+    :output ( (out0 Bool) (out1 Bool) (out2 Bool) )
+    :state ( (car0 Bool) (car1 Bool) (car2 Bool) )
+    :sub ( (OneBitCounter (inc start) (out0 car0)) 
+           (OneBitCounter (car0 start) (out1 car1))
+           (OneBitCounter (car1 start) (out2 car2)) 
+         )
+    :init true
+    :trans true
+  )
+
+
+ ```
