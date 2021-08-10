@@ -202,17 +202,17 @@ Note that _T_ is not required to be functional over inputs and current state, th
     )
     :trans (and
       (= sig s)
-      (let ((off-off (and (= s off) (not press) (= s' off))) 
-            (off-on (and (= s off) press (= s' on)))
-            (on-on (and (= s on) (not press) (= s' on) (= n' (+ n 1))))
-            (on-off (and (= s on) (or press (> n 9)) (= s' off) (= n' 0))) 
+      (let ((stay-off (and (= s off) (not press) (= s' off))) 
+            (turn-on (and (= s off) press (= s' on)))
+            (stay-on (and (= s on) (not press) (= s' on) (= n' (+ n 1))))
+            (turn-off (and (= s on) (or press (> n 9)) (= s' off) (= n' 0))) 
            )
-       (or off-off off-on on-off on-on) 
+       (or stay-off turn-on turn-off stay-on) 
       )
     )
   )
 
-  (declare-dataype Event (par (X)
+  (declare-datatype Event (par (X)
     (none)
     (some (val X))
   ))
@@ -285,3 +285,37 @@ Note that _T_ is not required to be functional over inputs and current state, th
 
 
  ```
+
+### System verification command
+
+<tt>(verify-system _S_</tt><br>
+<tt>&nbsp; :input ((_i<sub>1</sub> δ<sub>1</sub>_)  ⋅⋅⋅ (_i<sub>m</sub> δ<sub>m</sub>_))</tt><br>
+<tt>&nbsp; :output ((_o<sub>1</sub> τ<sub>1</sub>_) ⋅⋅⋅ (_o<sub>n</sub> τ<sub>n</sub>_))</tt><br>
+<tt>&nbsp; :state ((_s<sub>1</sub> σ<sub>1</sub>_) ⋅⋅⋅ (_s<sub>p</sub> σ<sub>p</sub>_))</tt><br>
+<tt>&nbsp; :assumptions (_a<sub>1</sub> ⋅⋅⋅ a<sub>h</sub>_)</tt><br>
+<tt>&nbsp; :conjectures (_c<sub>1</sub> ⋅⋅⋅ c<sub>j</sub>_)</tt><br>
+<tt>&nbsp; :properties (_p<sub>1</sub> ⋅⋅⋅ p<sub>k</sub>_)</tt><br>
+<tt>)</tt>
+
+
+where
+
+* _S_ is the identifier of a previously defined system ;
+* each _i<sub>i</sub>_ is a renaming of the corresponding input variable of _S_ of sort _δ<sub>i</sub>_;
+* each _o<sub>i</sub>_ is a renaming of the corresponding output variable of _S_ of sort _τ<sub>i</sub>_;
+* each _s<sub>i</sub>_ is a renaming of the corresponding state variable of _S_ of sort _σ<sub>i</sub>_;
+* each _a<sub>i</sub>_ is pLTL formula over input and state variables;
+* each _c<sub>i</sub>_ is pLTL formula over input, output and state variables;
+* each p<sub>i</sub>_ is pLTL formula over input, output and state variables;
+
+
+Let _I<sub>S</sub>_ and _T<sub>S</sub>_ be respectively the initial state condition and transition predicate of _S_.
+
+The command succeeds if every _i<sub>i</sub>_ is invariant for _S_ under the assumptions a<sub>i</sub>_ ∧  ̇ ̇ ̇ ∧ _a<sub>n</sub>_, that is, if 
+
+(I<sub>S</sub> ∧ always T<sub>S</sub>) ∧ _a<sub>i</sub>_ ∧  ̇ ̇ ̇ ∧ _a<sub>n</sub>_ →  always (_g<sub>i</sub>_ ∧  ̇ ̇ ̇ ∧ _g<sub>n</sub>_)
+
+is a valid LTL formula (over the chosen background theory).
+
+Each conjecture _c<sub>i</sub>_ is a _possible_ auxiliary invariant of _S_. If it is indeed invariant, it may be used to help prove the properties _p<sub>i</sub>_.
+
