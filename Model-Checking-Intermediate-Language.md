@@ -6,7 +6,7 @@ The Model Checking Intermediate Language (MoChIL, for short) is an intermediate 
 ## General Design Philosophy
 
 MoChIL is an extension the SMT-LIB language with new commands to define and verify systems.
-It allows the definition of (finite or infinite-state) multicomponent synchronous reactive systems.
+It allows the definition of (finite or infinite-state) multi-component synchronous reactive systems.
 It also allows the specification and checking of state invariants and transition invariants, possibly under fairness conditions on input values. 
 
 It assumes a linear notion of time and hence has a standard trace-based semantics.
@@ -18,21 +18,27 @@ Each system definition:
 * may be associated to (proved) state invariants (one-state properties) and transition invariants (two-properties);
 * may be abstracted by its associated properties.
 
+If _F_ is a formula and _**x**_ a tuple of distinct variables, let _F[**x**]_ express the fact that every variable in _**x**_ is free in _F_.
+
 Formally, a transition system _S_ is a pair of predicates of the form
 
-_S = (λ **s**:**σ** I[**s**], λ **i**:**δ**, **o**:**τ**, **s**:**σ**, **s'**:**σ** T[**i**,**o**,**s**,**s'**])_
+_S = (λ **o**:**τ**, I<sub>S</sub> [**o**, **s**], λ **i**:**δ**, **o'**:**τ** T<sub>S</sub> [**i**,**o'**,**s**,**s'**])_
 
 where
 
 * _**i** = (i<sub>1</sub>, ..., i<sub>m</sub>)_ is a tuple of _input variables_ of type _**δ** = (δ<sub>1</sub>, ..., δ<sub>m</sub>)_
 
-* _**o** = (o<sub>1</sub>, ..., o<sub>n</sub>)_ is a tuple of _output variables_ of type _**τ** = (τ<sub>1</sub>, ..., τ<sub>n</sub>)_
+* _**s** = (s<sub>1</sub>, ..., s<sub>p</sub>)_ and _**s'** = (s<sub>1</sub>', ..., s<sub>p</sub>')_ are two tuples of _(local) state variables_ both of type _**σ** = (σ<sub>1</sub>, ..., σ<sub>p</sub>)_
 
-* _**s** = (s<sub>1</sub>, ..., s<sub>p</sub>)_ and _**s'** = (s<sub>1</sub>', ..., s<sub>p</sub>')_ are two tuples of _state variables_ both of type _**σ** = (σ<sub>1</sub>, ..., σ<sub>p</sub>)_
+* _**o'** = (o<sub>1</sub>, ..., o<sub>n</sub>)_ is a tuple of _output variables_ of type _**τ** = (τ<sub>1</sub>, ..., τ<sub>n</sub>)_
 
-* _I[**s**]_ is the system's _initial state condition_ expressed as an SMT-LIB formula over the state variables **s**.
+* _I<sub>S</sub> [**o**, **s**]_ is the system's _initial state condition_, expressed as an SMT-LIB formula over the output variables **o** and the local variables **s**.
 
-* _T[**i**,**o**,**s**,**s'**]_ is the system's _transition relation_ expressed as an SMT-LIB formula over the input variables **i**, output variables **o**,  state variables **s**, and _next_ state variables **s'**.
+* _T<sub>S</sub> [**i**,**o**,**o'**,**s**,**s'**]_ is the system's _transition relation_, expressed as an SMT-LIB formula over the input variables **i**, current output variables, next-state output variables **o**, current local variables **s<sup>-</sup>**, and next-state local variables **s**.
+
+We refer collectively to output and local variable as _state_ variables.
+
+**Note:** Similarly to Mealy machines, the initial state condition is also meant to specify the initial system's output. Correspondingly, the transition relation is also meant to specify the system's output in every later state of the computation.
 
 ## Supported SMT-LIB commands
 
@@ -91,197 +97,426 @@ Declares _s_ to be an enumerative type with (distinct) values _c<sub>1</sub>_, .
 ### System definition command
 
 <tt>(define-system _S_</tt><br>
-<tt>&nbsp; ((_i<sub>1</sub> δ<sub>1</sub>_)  ⋅⋅⋅ (_i<sub>m</sub> δ<sub>m</sub>_)) ; input vars </tt><br>
-<tt>&nbsp; ((_o<sub>1</sub> τ<sub>1</sub>_) ⋅⋅⋅ (_o<sub>n</sub> τ<sub>n</sub>_)) ; output vars</tt><br>
-<tt>&nbsp; ((_s<sub>1</sub> σ<sub>1</sub>_) ⋅⋅⋅ (_s<sub>p</sub> σ<sub>p</sub>_)) ; current state vars</tt><br>
-<tt>&nbsp; (_sub<sub>1</sub> ⋅⋅⋅ sub<sub>k</sub>_) ; subsystems</tt><br>
-<tt>&nbsp;&nbsp; _I_ &nbsp;&nbsp; ; initial state condition</tt><br>
-<tt>&nbsp;&nbsp; _T_ &nbsp;&nbsp; ; transition relation</tt><br>
+<tt>&nbsp; :input ((_i<sub>1</sub> δ<sub>1</sub>_)  ⋅⋅⋅ (_i<sub>m</sub> δ<sub>m</sub>_))</tt><br>
+<tt>&nbsp; :output ((_o<sub>1</sub> τ<sub>1</sub>_) ⋅⋅⋅ (_o<sub>n</sub> τ<sub>n</sub>_))</tt><br>
+<tt>&nbsp; :state ((_s<sub>1</sub> σ<sub>1</sub>_) ⋅⋅⋅ (_s<sub>p</sub> σ<sub>p</sub>_))</tt><br>
+<!-- <tt>&nbsp; :sub (_sub<sub>1</sub> ⋅⋅⋅ sub<sub>k</sub>_) ; subsystems</tt><br> -->
+<tt>&nbsp; :init (_I<sub>1</sub> ⋅⋅⋅ I<sub>q</sub>_)</tt><br>
+<tt>&nbsp; :trans (_T<sub>1</sub> ⋅⋅⋅ T<sub>r</sub>_)</tt><br>
 <tt>)</tt>
+
 
 where
 
 * _S_ is the system's identifier;
-* each _i<sub>i</sub>_ is an input variable of sort _δ<sub>i</sub>_;
-* each _o<sub>i</sub>_ is an output variables of sort _τ<sub>i</sub>_;
-* each _s<sub>i</sub>_ is a current state variables of sort _σ<sub>i</sub>_;
-* the system's next state variables are not provided explicitly but are denoted by convention as primed versions of the current state variables (_s<sub>i</sub>'_ for each _i_);
-* each _sub<sub>i</sub>_ has the form <tt>(_S<sub>i</sub>_ (_x<sub>i<sub>1</sub></sub> ⋅⋅⋅ x<sub>i<sub>m</sub></sub>_) (_y<sub>i<sub>1</sub></sub> ⋅⋅⋅ y<sub>i<sub>n</sub></sub>_))</tt> where each _x_ is a variable of _S_ and each _y_ is a next state or an output variable of _S_ [to be checked].
-* _I_ is an SMT-LIB formula over the current state variables;
-* _T_ is an SMT-LIB formula over all of the system's variables.
+* each _i<sub>i</sub>_ is an _input_ variable of sort _δ<sub>i</sub>_;
+* each _o<sub>i</sub>_ is an _output_ variable of sort _τ<sub>i</sub>_;
+* each _s<sub>i</sub>_ is a _current-state_ variable of sort _σ<sub>i</sub>_;
+* the system's _next-state variables_ are not provided explicitly but are denoted by convention appending ' to the names of the _current-state_ variables _s<sub>i</sub>_;
+* each _I<sub>i</sub>_ is an SMT-LIB formula over the input, output and current-state variables or a _system application_;
+* each _T<sub>i</sub>_ is an SMT-LIB formula over all of the system's variables or a _system application_;
+* a system application has the form (_S<sub>i</sub>_ _x<sub>i<sub>1</sub></sub> ⋅⋅⋅ x<sub>i<sub>m</sub></sub> y<sub>i<sub>1</sub></sub> ⋅⋅⋅ y<sub>i<sub>n</sub></sub>_) where _S<sub>i<sub>_ is a system other than _S_ with <sub>i<sub>m</sub></sub> inputs and <sub>i<sub>n</sub></sub> outputs, and each _x_ is a variable of _S_ and each _y_ is a state or output variable of _S_.
 
 
-#### Alternative syntax
-
-<tt>(define-system _S_</tt><br>
-<tt>&nbsp; :input ((_i<sub>1</sub> δ<sub>1</sub>_)  ⋅⋅⋅ (_i<sub>m</sub> δ<sub>m</sub>_))</tt><br>
-<tt>&nbsp; :output ((_o<sub>1</sub> τ<sub>1</sub>_) ⋅⋅⋅ (_o<sub>n</sub> τ<sub>n</sub>_))</tt><br>
-<tt>&nbsp; :state ((_s<sub>1</sub> σ<sub>1</sub>_) ⋅⋅⋅ (_s<sub>p</sub> σ<sub>p</sub>_))</tt><br>
-<tt>&nbsp; :sub (_sub<sub>1</sub> ⋅⋅⋅ sub<sub>k</sub>_) ; subsystems</tt><br>
-<tt>&nbsp; :init _I_</tt><br>
-<tt>&nbsp; :trans _T_</tt><br>
-<tt>)</tt>
-
-where each piece of the definition is provided as an SMT-LIB attribute-value pair.
-Each of the attributes is optional and the order of the attributes can be arbitrary. 
-A missing attribute stands for a default value. 
-The default value is <tt>true</tt> for <tt>:init</tt> and <tt>:trans</tt>
-and the empty list <tt>()</tt> for attributes <tt>:input</tt>, <tt>:output</tt>, <tt>:state</tt> 
-and <tt>:sub</tt>.
+The various aspects of the system are provided as SMT-LIB attribute-value pairs. The order of the attributes can be arbitrary but each attribute can occur at most once.  A missing attribute stands for a default value: the empty list <tt>()</tt>. 
 
 #### Semantics
 
-Formally, _S_ is the pair
+Formally, the system _S_ specified with a `define-system` is the pair
 
-_S = (λ**s**:**σ** I<sub>S</sub>[**s**], λ**i**:**δ** λ**o**:**τ** λ**s**:**σ** λ**s'**:**σ** T<sub>S</sub>[**i**,**o**,**s**,**s'**])_
+_S = ( λ**i**:**δ** λ**o**:**τ** I<sub>S</sub>[**i**,**o**,**s**], λ**i**:**δ** λ**o'**:**τ** T<sub>S</sub>[**i**,**o**,**s**,**s'**] )_
 
-defining a transitions systems with initial state condition _I<sub>S</sub>_ and
-transition relation _T<sub>S</sub>_ where
+defining a transitions system with initial state condition _I<sub>S</sub>_ and transition relation _T<sub>S</sub>_ where
 
-* _I<sub>S</sub> = I ∧ ∃^ fst(S<sub>1</sub>)<sub>i</sub> ∧ ⋅⋅⋅ ∧ ∃^ fst(S<sub>k</sub>)_;
+* _I<sub>S</sub> = I<sub>1</sub> ∧ ⋅⋅⋅ ∧ I<sub>q</sub>_;
 
-* _T<sub>S</sub> = T ∧ ∃^ (snd(S<sub>1</sub>) **x**<sub>i</sub> **y**<sub>i</sub>) ∧ ⋅⋅⋅ ∧ ∃^ (snd(S<sub>k</sub>) **x**<sub>k</sub> **y**<sub>k</sub>)_;
+* _T<sub>S</sub> = T<sub>1</sub> ∧ ⋅⋅⋅ ∧ T<sub>r</sub>_;
 
-* _fst_ in the first pair projection and _snd_ is the second;
+* If _I<sub>i</sub>_ is the application (S<sub>i</sub> **x**<sub>i</sub> **y**<sub>i</sub>), it is interpreted as the formula _fresh(fst(S<sub>i</sub>) **x**<sub>i</sub> **y**<sub>i</sub>)_;
 
-* for any predicate _λ**z**F[**z**]_ there _F_ is a formula with free variables _**z**_,
-  the notation _∃^ F_ denotes the existential closure of _F_.
+* If _T<sub>i</sub>_ is the application (S<sub>i</sub> **x**<sub>i</sub> **y**<sub>i</sub>), it is interpreted as the formula _fresh(snd(S<sub>i</sub>) **x**<sub>i</sub> **y**<sub>i</sub>)_;
 
-#### Sanity requirements on _I_ and _T_
+* _fst_ in the first projection over pairs and _snd_ is the second;
 
-1. _I_ should denote a non-empty set of states.
+* for any formula _F_,  the expression _fresh(F)_ denotes the formula obtained from _F_ by replacing each free variable of _F_ by a fresh variable.
 
-2. _T_ should denote a right-total relation over states that also imposes no constraints on the value of the input variables.
+**Note:** The set _**s**_ of state variables of _S_ is the disjoint union of the state variables declared in the <tt>:state</tt> attribute and the state variables of all the systems applied in <tt>:init</tt> or <tt>:trans</tt>.
+
+**Note:** The order of the formulas in <tt>:init</tt> does not matter. The same applies to <tt>:trans</tt>.
+
+##### Trace Semantics 
+
+The set of traces defined by the transition system _(I<sub>S</sub>, T<sub>S</sub>)_ is the set of traces that satisfy the LTL formula: _I<sub>S</sub>[**i**,**o**,**s**] ∧ **always** T<sub>S</sub>[**i'**,**o'**,**s**,**s'**]_.
+
+
+**Note:** Inputs and outputs are primed in the LTL formula because their values are effectively provided in the next state, not the current one.
+
+
+##### Sanity requirements on _I<sub>S</sub>_ and _T<sub>S</sub>_
+
+1. _I<sub>S</sub>_ should be satisfied by a non-empty set of states for all possible inputs.
+
+2. _T<sub>S</sub>_ should denote a right-total relation over states that also imposes no constraints on the value of the input variables.
 
 The totality restriction ensures that there are no _stuck_ states: from any state and for any possible input there is a possible output and next state. 
 (As usual, this is with no loss of generality as a system with a final state can be modeled as one with a self-loop.)
 
-A necessary and sufficient condition for (1) is that _I_ is satisfiable in the (previously specified) background theory.
-A sufficient condition for (2) is that the following formula is valid in the background theory: 
+* A sufficient condition for (1) is that the following formula is valid in the (previously specified) background theory [to be double checked]: 
 
-_∀ i<sub>1</sub> ⋅⋅⋅ ∀ i<sub>m</sub> ∀ s<sub>1</sub> ⋅⋅⋅ ∀ s<sub>q</sub> ∃ o<sub>1</sub> ⋅⋅⋅ ∃ o<sub>n</sub> ∃ s<sub>1</sub>' ⋅⋅⋅ ∃ s<sub>q</sub>' T_
+  _∀ **i** ∃ **o** ∃ **s** I<sub>S</sub>_
 
-Note that _T_ is not required to be functional over inputs and current state, thus allowing the modeling of non-deterministic systems.
+* A sufficient condition for (2) is that the following formula is valid in the background theory  [to be double checked]: 
+
+  _∀ **i** ∀ **s** ∃ **o** ∃ **s'** T<sub>S</sub>_
+
+**Note:** _T<sub>S</sub>_ is not required to be functional over inputs and current state, thus allowing the modeling of non-deterministic systems.
 
 
-#### Examples
+#### Examples, non-composite systems
 
 (Adapted from "Principles of Cyber-Physical Systems" by R. Alur, 2015)
 
-
-  ```scheme
-  (define-system Delay
-    :input ( (in Int) )
-    :output ( (out Int) )
-    :state ( (s1 Int) )
-    :init (= s1 0)
-    :trans (and (= out s)
-                (= s' in)
-    )
+```scheme
+; The output of Delay is initially 0 and then is the previous input.
+(define-system Delay
+  :input ( (in Int) )
+  :output ( (out Int) )
+  :state ( (x Int) )
+  :init ( 
+    (= out 0)
+    (= x in)
   )
-
-  (define-system Delay2
-    :input ( (in Int) )
-    :output ( (out Int) )
-    :state ( (s1 Int) )
-    :init (<= 0 s1 10) ; more than one possible initial state
-    :trans (and (= out s)
-                (= s' in)
-    )
+  :trans ( 
+    (= out x)
+    (= x' in)
   )
+)
 
-
-  (define-enum-sort LightStatus (on off))
-
-  (define-system TimedSwitch
-    :input ( (press Bool) )
-    :output ( (sig Bool) )
-    :state ( (s LightStatus) (s2 Int) )
-    :init (and (= s off)
-               (= n 0)
-    )
-    :trans (and
-      (= sig s)
-      (let ((stay-off (and (= s off) (not press) (= s' off))) 
-            (turn-on (and (= s off) press (= s' on)))
-            (stay-on (and (= s on) (not press) (= s' on) (= n' (+ n 1))))
-            (turn-off (and (= s on) (or press (> n 9)) (= s' off) (= n' 0))) 
-           )
-       (or stay-off turn-on turn-off stay-on) 
-      )
-    )
+; The output of Delay2 is initially any number in [0,10] and then is the previous input.
+(define-system Delay2
+  :input ( (in Int) )
+  :output ( (out Int) )
+  :state ( (x Int) )
+  :init (
+    (<= 0 out 10) ; more than one possible initial output
+    (= x in)
   )
-
-  (declare-datatype Event (par (X)
-    (none)
-    (some (val X))
-  ))
-
-  (define-system NonDetArbiter
-    :input ( (req1 (Event Int)) (req2 (Event Int)) )
-    :output ( (gran1 (Event Int)) (gran2 (Event Int)) )
-    :state ( (s1 Bool) )
-    :init true
-    :trans (and
-      (=> (= req1 req2 none) 
-          (= gran1 gran2 none))
-      (=> (and (distinct req1 none) (= req2 none))
-          (and (= gran1 req1) (= gran2 none)))
-      (=> (and (= req1 none) (distinct req2 none))
-          (and (= gran1 none) (= gran2 req2)))
-      (=> (and (distinct req1 none) (distinct req2 none))
-          (ite s1
-            (and (= gran1 req1) (= gran2 none))
-            (and (= gran1 none) (= gran2 req2))))
-    ) 
+  :trans ( 
+    (= out x)
+    (= x' in)
   )
+)
 
-  (define-system DoubleDelay
-    :input ( (in Int) )
-    :output ( (out Int) )
-    :state ( (temp Int) )
-    :sub ( (Delay (in) (temp)) 
-           (Delay (temp) (out)) )
-    :init true
-    :trans true
+
+(define-enum-sort LightStatus (on off))
+
+; TimedSwitch models a timed light switch where the light stays
+; on for at most 10 steps unless it is switched off before.
+; The input Boolean is interpreted as an on or off command 
+; depending on whether the light was respectively off or on.
+
+; set-of-transitions-style definition
+(define-system TimedSwitch1
+  :input ( (press Bool) )
+  :output ( (sig Bool) )
+  :state ( (status LightStatus) (n Int) )
+  :init ( 
+    (= n 0)
+    (ite press (= status on) (status off))
+    (= sig (= status on))
   )
-
-  (define-system Latch
-    :input ( (set Bool) (reset Bool) )
-    :output ( (out Bool) )
-    :state ( (s Bool) )
-    :init true
-    :trans (and
-      (= out s)
-      (=> (and (not set) (not reset)) (not s'))
-      (=> (and set (not reset)) s')
-      (=> (and (not set) reset) (not s'))
-    )
-  )
-
-  (define-system OneBitCounter
-    :input ( (inc Bool) (start Bool) )
-    :output ( (out Bool) (carry Bool) )
-    :state ( (set Bool) (reset Bool) )
-    :sub ( (Latch (set reset) (out)) ) 
-    :trans (and
-      (= set (and inc (not reset)))
-      (= reset (or carry start))
-      (= carry (and inc out))
-    )
-  )
-
-  (define-system ThreeBitCounter
-    :input ( (inc Bool) (start Bool) )
-    :output ( (out0 Bool) (out1 Bool) (out2 Bool) )
-    :state ( (car0 Bool) (car1 Bool) (car2 Bool) )
-    :sub ( (OneBitCounter (inc start) (out0 car0)) 
-           (OneBitCounter (car0 start) (out1 car1))
-           (OneBitCounter (car1 start) (out2 car2)) 
+  :trans (
+    (= sig (= status' on))
+    (let ((stay-off (and (= status off) (not press) (= status' off) (= n' n)))
+          (turn-on  (and (= status off) press (= status' on) (= n' n)))
+          (stay-on  (and (= status on) (not press) (< n 10) (= status' on) (= n' (+ n 1))))
+          (turn-off (and (= status on) (or press (>= n 10)) (= status' off) (= n' 0))) 
          )
-    :init true
-    :trans true
+     (or stay-off turn-on turn-off stay-on) 
+    )
   )
+)
+
+; guarded-transitions-style definition
+(define-system TimedSwitch2
+  :input ( (press Bool) )
+  :output ( (sig Bool) )
+  :state ( (status LightStatus) (n Int) )
+  :init ( 
+    (= n 0)
+    (ite press (= status on) (status off))
+    (= sig (= status on))
+  )
+  :trans (
+    (= sig (= status' on))
+    (=> (and (= status off) (not press)) 
+        (and (= status' off) (= n' n)))
+    (=> (and (= status off) press) 
+        (and (= status' on) (= n' n)))
+    (=> (and (= status on) (not press) (< 10 n))
+        (and (= status' on) (= n' (+ n 1))))
+    (=> (and (= status on) (or press (>= n 10))) 
+        (and (= status' off) (= n' 0)))
+  )
+)
+
+(define-fun flip ((s LightStatus)) LightStatus
+  (ite (= s off) on off) 
+)
+
+; equational-style definition
+(define-system TimedSwitch3
+  :input ( (press Bool) )
+  :output ( (sig Bool) )
+  :state ( (status LightStatus) (n Int) )
+  :init ( 
+    (= n 0)
+    (= status (ite press on off))
+    (= sig (= status on))
+  )
+  :trans (
+    (= sig (= status' on))
+    (= status' (ite press (flip status)
+                 (ite (= status off) off
+                   (ite (< n 10) on off))))
+    (= n' (ite (or (= status off) (status' off)) 0 
+            (+ n 1)))
+  )
+)  
+
+
+; NonDetArbiter grants input requests expressed by the (Boolean) event 'req1' and 'req2'.
+; initial requests are ignored. After that, a request on the first input is always granted
+; (expressed by issuing the event 'gran1'), if it is the only request. The policy for 
+; second input is analogous. When both inputs contain a request, one of the two is granted, w
+; ith a non-deterministic choice.
+
+(define-system NonDetArbiter
+  :input ( (req1 Bool) (req2 Bool) )
+  :output ( (gran1 Bool) (gran2 Bool) )
+  :state ( (s Bool) )
+  :init ( (not gran1) (not gran2))  ; initial requests are ignored
+  :trans (
+    (=> (and (not req1) (not req2))
+        (and (not gran1) (not gran2)))
+    (=> (and req1 (not req2))
+        (and gran1 (not gran2)))
+    (=> (and (not req1) req2)
+        (and (not gran1) gran2))
+    (=> (and req1 req2)
+        (ite s
+          (and gran1 (not gran2)
+          (and (not gran1) gran2))))
+  ) 
+)
+
+; Events carrying data can be modeled as instances of the polymorphic algebraic datatype
+; (Event X) where X is the type of the data carried by the event.
+
+(declare-datatype Event (par (X)
+  (none)
+  (some (val X))
+))
+
+; Same Arbiter as before but not defined for requests expressed as integer events.
+(define-system NonDetArbiter
+  :input ( (req1 (Event Int)) (req2 (Event Int)) )
+  :output ( (gran1 (Event Int)) (gran2 (Event Int)) )
+  :state ( (s Bool) )
+  :init (= gran1 gran2 none)
+  :trans (
+    (=> (= req1 req2 none) 
+        (= gran1 gran2 none))
+    (=> (and (distinct req1 none) (= req2 none))
+        (and (= gran1 req1) (= gran2 none)))
+    (=> (and (= req1 none) (distinct req2 none))
+        (and (= gran1 none) (= gran2 req2)))
+    (=> (and (distinct req1 none) (distinct req2 none))
+        (ite s
+          (and (= gran1 req1) (= gran2 none))
+          (and (= gran1 none) (= gran2 req2))))
+  ) 
+)
+
+; An event-triggered channel that arbitrarily loses its data
+(define-system LossyIntChannel 
+  :input ( (in (Event Int)) )
+  :output ( (out (Event Int)) )
+  :state ( (s Bool) )
+  :init (= out (ite s in none))  ; whether the input event is transmitted depends on s
+  :trans (= out (ite s in none)) ; s is unconstrained so can take any value during execution
+)
+
+; A system that simply passes along the current input 'in' when the 'clock' input is true.
+; When 'clock' is false it outputs the value output the last time 'clock' was true.
+; Until clock is true for the first time it outputs the initial value of 'init'.
+(define-system StutteringClockedCopy 
+  :input ( (clock Bool) (init Int) (in Int) )
+  :output ( (out (Event Int)) )
+  :state ( (s int) )
+  :init (ite clock (= out s in) (= out s init))
+  :trans (ite clock (= out s' in) (= out s' s))
+)
+```
+
+#### Examples, composite systems
+
+Parallel composition is achieved by applying modes in initial state or transition conditions.
+```scheme
+;     +------------------------------------+
+;     |   DoubleDelay                      |
+;     |  +-----------+      +-----------+  |
+;  in |  |           | temp |           |  | out
+; ----+->|   Delay   |----->|   Delay   |--+---->
+;     |  |           |      |           |  |
+;     |  +-----------+      +-----------+  |
+;     +------------------------------------+
+
+; One-step delay
+(define-system Delay
+  :input ( (i Int) )
+  :output ( (o Int) )
+  :state ( (s Int) )
+  :init  (and (= s i)  (= o 0))
+  :trans ( (= s' i) (= o s))
+)
+
+; Two-step delay
+(define-system DoubleDelay
+  :input ( (in Int) )
+  :output ( (out Int) )
+  :state ( (temp Int) )
+  :init  ( (Delay in temp)  ; can be understood as a macro call that also adds state
+           (Delay temp out) )
+  :trans ( (Delay in temp) 
+           (Delay temp out) )
+)
+;; DoubleDelay expanded
+(define-system DoubleDelay
+  :input ( (in Int) )
+  :output ( (out Int) )
+  :state ( (temp Int) (s1 Int) (s2 Int) ) ; s1, s2 are fresh renamings of state var s of Delay
+  :init ( (and (= s1 in) (= temp 0))   ; expansion of (Delay in temp)
+          (and (= s2 temp) (= out 0)   ; expansion of (Delay temp out)
+        )  
+  )
+  :trans ( (and (= s1' in) (= temp s1)) 
+           (and (= s2' temp) (= out s2)) )
+)
+
+
+; 'Latch' has a Boolean state represented by state variable 's'
+; whose initial value of 's' is arbitrary.
+; A set request (represented by input 'set' being true) sets 's' to true
+; unless there is a concurrent reset request (represented by input 'reset'
+; being true) . In that case, the choice between the two requests is resolved
+; arbitrarily. 
+; The initial value of output 'out' is arbitrary. Then, it is the 
+; previous value of 's'.
+;
+(define-system Latch
+  :input ( (set Bool) (reset Bool) )
+  :output ( (out Bool) )
+  :state ( (s Bool) )
+  :init (
+    (=> (and set (not reset)) (= s true))
+    (=> (and (not set) reset) (= s false))
+    ; when set and reset are equal the value of s is arbitrary
+    ; initial value of out is arbitrary 
+  )
+  :trans (
+    (= out s)
+    (=> (and (not set) (not reset)) (= s' s))
+    (=> (and set (not reset)) (= s' true))
+    (=> (and (not set) reset) (= s' false))
+    ; when both set and reset are both true the value of s' is arbitrary
+  )
+)
+
+; 'OneBitCounter' is a stateful 1-bit counter implemented using 
+; the latch component modeled by 'Latch'.
+; The counter goes from 0 (represented as 'false') to 1 ('true')
+; with a carry value of 0, or from 1 to 0 with a carry value of 1 when
+; the increment signal 'inc' is true.
+; It is reset to 0 ('false') when the start signal is true.
+; The initial value of the counter is arbitrary.
+
+;        +------------------------------------------------------------+
+;        |                                                            |
+;        | +--------------------------------------------------------+ |
+;        | |                                              +-------+ | |
+;        +-|-----------------------------------|``-.  set |       | | |
+;        | |                          |`-._    |    :---->|       | | |
+;        | +->|``-.                +--|   _]o--|..-`      | Latch | | |
+;        |    |    :--+----\``-.   |  |.-`          reset |       |-+-+--> out
+;   inc -+----|..-`   |     )   :--+--------------------->|       |   |
+;        |            | +--/..-`                          +-------+   |
+;        |            | |                                             |
+; start ----------------+                OneBitCounter                |
+;        |            |                                               |
+;        +------------+-----------------------------------------------+
+;                     |     
+;                     v carry
+
+(define-system OneBitCounter
+  :input ( (inc Bool) (start Bool) )
+  :output ( (out Bool) (carry Bool) )
+  :state ( (set Bool) (reset Bool) )
+  :init (
+    (= set (and inc (not reset)))
+    (= reset (or carry start))
+    (Latch set reset out)
+    (= carry (and inc out))
+  )
+  :trans (
+    (= set (and inc (not reset)))
+    (= reset (or carry start))
+    (Latch set reset out)
+    (= carry (and inc out))
+  )
+)
+
+; a more concise version
+(define-system OneBitCounter
+  :input ( (inc Bool) (start Bool) )
+  :output ( (out Bool) (carry Bool) )
+  :state ( (set Bool) (reset Bool) )
+  :defs ( 
+    ; local variable 'more' defined as the given formula
+    (more (and (= set (and inc (not reset)))
+               (= reset (or carry start))
+               (= carry (and inc out))))
+  )
+  :init (
+    (Latch set reset out)
+    more
+  )
+  :trans (
+    (Latch set reset out)
+    more
+  )
+)
+
+; 'ThreeBitCounter' implements a 3-bit resettable counter
+; by cascading three 1-bit counters. 
+; The output is three Boolean values standing for the three bits, 
+; with out0 being the least significant one.
+;
+(define-system ThreeBitCounter
+  :input ( (inc Bool) (start Bool) )
+  :output ( (out0 Bool) (out1 Bool) (out2 Bool) )
+  :state ( (car0 Bool) (car1 Bool) (car2 Bool) )
+  :init (
+      (OneBitCounter inc start out0 car0) 
+      (OneBitCounter car0 start out1 car1)
+      (OneBitCounter car1 start out2 car2) 
+  )
+  :trans (
+      (OneBitCounter inc start out0 car0) 
+      (OneBitCounter car0 start out1 car1)
+      (OneBitCounter car1 start out2 car2) 
+  )
+)
 
 
  ```
@@ -294,7 +529,7 @@ Note that _T_ is not required to be functional over inputs and current state, th
 <tt>&nbsp; :state ((_s<sub>1</sub> σ<sub>1</sub>_) ⋅⋅⋅ (_s<sub>p</sub> σ<sub>p</sub>_))</tt><br>
 <tt>&nbsp; :assumptions (_a<sub>1</sub> ⋅⋅⋅ a<sub>h</sub>_)</tt><br>
 <tt>&nbsp; :conjectures (_c<sub>1</sub> ⋅⋅⋅ c<sub>j</sub>_)</tt><br>
-<tt>&nbsp; :properties (_p<sub>1</sub> ⋅⋅⋅ p<sub>k</sub>_)</tt><br>
+<tt>&nbsp; :invariants (_p<sub>1</sub> ⋅⋅⋅ p<sub>k</sub>_)</tt><br>
 <tt>)</tt>
 
 
@@ -306,18 +541,18 @@ where
 * each _s<sub>i</sub>_ is a renaming of the corresponding state variable of _S_ of sort _σ<sub>i</sub>_;
 * each _a<sub>i</sub>_ is pLTL formula over input and state variables;
 * each _c<sub>i</sub>_ is pLTL formula over input, output and state variables;
-* each p<sub>i</sub>_ is pLTL formula over input, output and state variables;
+* each _p<sub>i</sub>_ is pLTL formula over input, output and state variables;
 
 
 Let _I<sub>S</sub>_ and _T<sub>S</sub>_ be respectively the initial state condition and transition predicate of _S_.
 
-The command succeeds if every _i<sub>i</sub>_ is invariant for _S_ under the assumptions a<sub>i</sub>_ ∧ ⋅⋅⋅ ∧ _a<sub>n</sub>_, that is, if 
+The command succeeds if every _p<sub>i</sub>_ is invariant for _S_ under the assumptions a<sub>i</sub>_ ∧ ⋅⋅⋅ ∧ _a<sub>n</sub>_, that is, if 
 
-(I<sub>S</sub> ∧ always T<sub>S</sub>) ∧ _a<sub>i</sub>_ ∧ ⋅⋅⋅ ∧ _a<sub>n</sub>_ → always (_g<sub>i</sub>_ ∧ ⋅⋅⋅ ∧ _g<sub>n</sub>_)
+_(I<sub>S</sub> ∧ **always** T<sub>S</sub>) ∧ a<sub>1</sub> ∧ ⋅⋅⋅ ∧ a<sub>n</sub> ⇒ **always** (p<sub>1</sub> ∧ ⋅⋅⋅ ∧ p<sub>n</sub>)_
 
 is a valid LTL formula (over the chosen background theory).
 
-Each conjecture _c<sub>i</sub>_ is a _possible_ auxiliary invariant of _S_. If it is indeed invariant, it may be used to help prove the properties _p<sub>i</sub>_.
+Each conjecture _c<sub>i</sub>_ is a _possible_ auxiliary invariant of _S_ (that is, _(I<sub>S</sub> ∧ **always** T<sub>S</sub>) ∧ a<sub>i</sub> ∧ ⋅⋅⋅ ∧ a<sub>n</sub> ⇒ **always** c<sub>i</sub>_ is valid). If it is indeed invariant, it may be used to help prove the properties _p<sub>i</sub>_.
 
 #### Examples
 
@@ -338,25 +573,23 @@ Each conjecture _c<sub>i</sub>_ is a _possible_ auxiliary invariant of _S_. If i
     ) 
   )
 
-  (define-fun toInt ((b Bool)) Int
-    (ite b 1 0)
-  )
+  (define-fun toBit ((b Bool)) Int (ite b 1 0))
 
-  (define-fun count ( (b2 Bool) (b1 Bool) (b0 Bool) ) Bool
-    (+ (* 4 (toInt b2)) (* 2 (toInt b1)) (toInt b0))
+  (define-fun toInt ( (b2 Bool) (b1 Bool) (b0 Bool) ) Bool
+    (+ (* 4 (toBit b2)) (* 2 (toBit b1)) (toBit b0))
   )
 
   (verify-system ThreeBitCounter
     :input ( (inc Bool) (start Bool) )
     :output ( (o0 Bool) (o1 Bool) (o2 Bool) )
     :state ( (c0 Bool) (c1 Bool) (c2 Bool) )
-    :properties (
-      (=> start (= (count o2 o1 o0)))
-      (=> (historically (not inc)) (= (count o2 o1 o0) 0))
-      (=> inc (> (count o2' o1' o0') (count o2 o1 o0)))
-      (let ((n (count o2 o1 o0)))
+    :invariants (
+      (=> start (= 0 (toInt o2 o1 o0)))
+      (=> (historically (not inc)) (= (toInt o2 o1 o0) 0))
+      (=> inc (> (toInt o2' o1' o0') (toInt o2 o1 o0)))
+      (let ((n (toInt o2 o1 o0)))
         (=> (and inc (< n 7)) 
-            (> (count o2' o1' o0') n)))
+            (> (toInt o2' o1' o0') n)))
     )
   )
 
@@ -364,11 +597,11 @@ Each conjecture _c<sub>i</sub>_ is a _possible_ auxiliary invariant of _S_. If i
     :input ( (inc Bool) (start Bool) )
     :output ( (n Int) )
     :state ( (next int) )
-    :init (and 
+    :init ( 
       (= n 0) 
       (= next (ite (and int (not start)) 0 1)) 
     )
-    :trans (and 
+    :trans ( 
       (= n next) 
       (= next' (ite start 0
                  (ite int (ite (= n 7) 0 (+ next 1))
@@ -380,20 +613,25 @@ Each conjecture _c<sub>i</sub>_ is a _possible_ auxiliary invariant of _S_. If i
     :input ( (inc Bool) (start Bool) )
     :output ( (n1 Int) (n2 Int) )
     :state ( (o0 Bool) (o1 Bool) (o2 Bool) )
-    :subs ( (ThreeBitCounter (int start) (o0 o1 o2))
-            (DelayedCounter (int start) (n2))
+    :init ( 
+      (= n1 (count o2 o1 o0))
+      (ThreeBitCounter int start o0 o1 o2)
+      (DelayedCounter int start n2)
     )
-    :init (= n1 (count o2 o1 o0))
-    :trans (= n1 (count o2 o1 o0))
+    :trans ( 
+      (= n1 (count o2 o1 o0))
+      (ThreeBitCounter int start o0 o1 o2)
+      (DelayedCounter int start n2)
+    )
   )
 
   (verify-system CountObserver
     :input ( (inc Bool) (start Bool) )
     :output ( (n1 Int) (n2 Int) )
     :state ( (o0 Bool) (o1 Bool) (o2 Bool) )
-    :properties (and
+    :invariants (
       (= n1 n2)
-      (since start (= n1 n2)
+      (since start (= n1 n2))
       (=> (once start) (since start (= n1 n2)))
     )
   )
