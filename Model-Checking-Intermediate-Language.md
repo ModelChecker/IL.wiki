@@ -288,8 +288,8 @@ The totality restriction ensures that there are no _stuck_ states: from any stat
 ; NonDetArbiter grants input requests expressed by the (Boolean) event 'req1' and 'req2'.
 ; initial requests are ignored. After that, a request on the first input is always granted
 ; (expressed by issuing the event 'gran1'), if it is the only request. The policy for 
-; second input is analogous. When both inputs contain a request, one of the two is granted, w
-; ith a non-deterministic choice.
+; second input is analogous. When both inputs contain a request, one of the two is granted,
+; with a non-deterministic choice.
 
 (define-system NonDetArbiter
   :input ( (req1 Bool) (req2 Bool) )
@@ -318,7 +318,7 @@ The totality restriction ensures that there are no _stuck_ states: from any stat
   (some (val X))
 ))
 
-; Same Arbiter as before but not defined for requests expressed as integer events.
+; Same Arbiter as before but now defined for requests expressed as integer events.
 (define-system NonDetArbiter
   :input ( (req1 (Event Int)) (req2 (Event Int)) )
   :output ( (gran1 (Event Int)) (gran2 (Event Int)) )
@@ -338,7 +338,7 @@ The totality restriction ensures that there are no _stuck_ states: from any stat
   ) 
 )
 
-; An event-triggered channel that arbitrarily loses its data
+; An event-triggered channel that arbitrarily loses its input data
 (define-system LossyIntChannel 
   :input ( (in (Event Int)) )
   :output ( (out (Event Int)) )
@@ -361,7 +361,8 @@ The totality restriction ensures that there are no _stuck_ states: from any stat
 
 #### Examples, composite systems
 
-Parallel composition is achieved by applying modes in initial state or transition conditions.
+Parallel composition is achieved by applying systems in initial state or transition conditions.
+
 ```scheme
 ;     +------------------------------------+
 ;     |   DoubleDelay                      |
@@ -396,8 +397,8 @@ Parallel composition is achieved by applying modes in initial state or transitio
   :input ( (in Int) )
   :output ( (out Int) )
   :state ( (temp Int) (s1 Int) (s2 Int) ) ; s1, s2 are fresh renamings of state var s of Delay
-  :init ( (and (= s1 in) (= temp 0))   ; expansion of (Delay in temp)
-          (and (= s2 temp) (= out 0)   ; expansion of (Delay temp out)
+  :init ( (and (= s1 in) (= temp 0))      ; expansion of application (Delay in temp)
+          (and (= s2 temp) (= out 0)      ; expansion of application (Delay temp out)
         )  
   )
   :trans ( (and (= s1' in) (= temp s1)) 
@@ -405,14 +406,11 @@ Parallel composition is achieved by applying modes in initial state or transitio
 )
 
 
-; 'Latch' has a Boolean state represented by state variable 's'
-; whose initial value of 's' is arbitrary.
-; A set request (represented by input 'set' being true) sets 's' to true
-; unless there is a concurrent reset request (represented by input 'reset'
-; being true) . In that case, the choice between the two requests is resolved
-; arbitrarily. 
-; The initial value of output 'out' is arbitrary. Then, it is the 
-; previous value of 's'.
+; 'Latch' has a Boolean state represented by state variable 's' with arbitrary initial value.
+; A set request (represented by input 'set' being true) sets 's' to true unless there is
+; a concurrent reset request (represented by input 'reset' being true) . In that case, the choice 
+; between the two requests is resolved arbitrarily. 
+; The initial value of output 'out' is arbitrary. Afterwards, it is the previous value of 's'.
 ;
 (define-system Latch
   :input ( (set Bool) (reset Bool) )
