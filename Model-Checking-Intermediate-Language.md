@@ -21,7 +21,7 @@ If _F_ is a formula and _**x**_ a tuple of distinct variables, let _F[**x**]_ ex
 
 Formally, a transition system _S_ is a pair of predicates of the form
 
-_S = (λ **i**:**δ**, λ **o**:**τ**, I<sub>S</sub> [**i**, **o**, **s**], λ **i**:**δ**, **o**:**τ** T<sub>S</sub> [**i**,**o**,**s**,**s'**])_
+_S = ( λ **i**:**δ** λ **o**:**τ** I<sub>S</sub> [**i**, **o**, **s**], λ **i**:**δ** λ **o**:**τ** T<sub>S</sub> [**i**,**o**,**s**,**s'**] )_
 
 where
 
