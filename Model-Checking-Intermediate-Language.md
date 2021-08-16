@@ -13,7 +13,6 @@ It assumes a linear notion of time and hence has a standard trace-based semantic
 
 Each system definition:
 * is parametrized by a state signature, a sequence of sorted variables;
-* can contain internal state variables;
 * is hierarchical: may include (λ applications) instances of previously defined systems as subsystems;
 * may be associated to (proved) state invariants (one-state properties) and transition invariants (two-properties);
 * may be abstracted by its associated properties.
@@ -22,23 +21,24 @@ If _F_ is a formula and _**x**_ a tuple of distinct variables, let _F[**x**]_ ex
 
 Formally, a transition system _S_ is a pair of predicates of the form
 
-_S = (λ **o**:**τ**, I<sub>S</sub> [**o**, **s**], λ **i**:**δ**, **o'**:**τ** T<sub>S</sub> [**i**,**o'**,**s**,**s'**])_
+_S = (λ **i**:**δ**, λ **o**:**τ**, I<sub>S</sub> [**i**, **o**, **s**], λ **i**:**δ**, **o**:**τ** T<sub>S</sub> [**i**,**o**,**s**,**s'**])_
 
 where
 
 * _**i** = (i<sub>1</sub>, ..., i<sub>m</sub>)_ is a tuple of _input variables_ of type _**δ** = (δ<sub>1</sub>, ..., δ<sub>m</sub>)_
 
-* _**s** = (s<sub>1</sub>, ..., s<sub>p</sub>)_ and _**s'** = (s<sub>1</sub>', ..., s<sub>p</sub>')_ are two tuples of _(local) state variables_ both of type _**σ** = (σ<sub>1</sub>, ..., σ<sub>p</sub>)_
+* _**s** = (s<sub>1</sub>, ..., s<sub>p</sub>)_ and _**s'** = (s<sub>1</sub>', ..., s<sub>p</sub>')_ are two tuples of _state variables_, both of type _**σ** = (σ<sub>1</sub>, ..., σ<sub>p</sub>)_
 
-* _**o'** = (o<sub>1</sub>, ..., o<sub>n</sub>)_ is a tuple of _output variables_ of type _**τ** = (τ<sub>1</sub>, ..., τ<sub>n</sub>)_
+* _**o** = (o<sub>1</sub>, ..., o<sub>n</sub>)_ is a tuple of _output variables_ of type _**τ** = (τ<sub>1</sub>, ..., τ<sub>n</sub>)_
 
-* _I<sub>S</sub> [**o**, **s**]_ is the system's _initial state condition_, expressed as an SMT-LIB formula over the output variables **o** and the local variables **s**.
+* _I<sub>S</sub> [**i**, **o**, **s**]_ is the system's _initial state condition_, expressed as an SMT-LIB formula over the the input variables **i**, output variables **o** and current-state variables **s**.
 
-* _T<sub>S</sub> [**i**,**o**,**o'**,**s**,**s'**]_ is the system's _transition relation_, expressed as an SMT-LIB formula over the input variables **i**, current output variables, next-state output variables **o**, current local variables **s<sup>-</sup>**, and next-state local variables **s**.
+* _T<sub>S</sub> [**i**, **o**, **s**, **s'**]_ is the system's _transition relation_, expressed as an SMT-LIB formula over the input variables **i**, output variables **o**, current-state variables **s**, and next-state variables **s'**.
 
-We refer collectively to output and local variable as _state_ variables.
+**Note:** Similarly to Mealy machines, the initial state condition is also meant to specify the initial system's output based on the initial state and input. Correspondingly, the transition relation is also meant to specify the system's output in every later state of the computation. This means in particular, that in _T<sub>S</sub>_, inputs and outputs variables carry values for the next state, not the current one.
 
-**Note:** Similarly to Mealy machines, the initial state condition is also meant to specify the initial system's output. Correspondingly, the transition relation is also meant to specify the system's output in every later state of the computation.
+**Note:** In this formulation, for simplicity, output variables are not stateful: if a previous output value needs to be carried over to the next state it must be stored in a state variable. 
+
 
 ## Supported SMT-LIB commands
 
@@ -140,7 +140,7 @@ defining a transitions system with initial state condition _I<sub>S</sub>_ and t
 
 * for any formula _F_,  the expression _fresh(F)_ denotes the formula obtained from _F_ by replacing each free variable of _F_ by a fresh variable.
 
-**Note:** The set _**s**_ of state variables of _S_ is the disjoint union of the state variables declared in the <tt>:state</tt> attribute and the state variables of all the systems applied in <tt>:init</tt> or <tt>:trans</tt>.
+**Note:** The full set _**s**_ of state variables of _S_ is the disjoint union of the state variables declared in the <tt>:state</tt> attribute together with the state variables of all the systems applied in <tt>:init</tt> or <tt>:trans</tt>.
 
 **Note:** The order of the formulas in <tt>:init</tt> does not matter. The same applies to <tt>:trans</tt>.
 
@@ -635,6 +635,14 @@ Each conjecture _c<sub>i</sub>_ is a _possible_ auxiliary invariant of _S_ (that
       (=> (once start) (since start (= n1 n2)))
     )
   )
+```
 
+## Extensions
 
+[To do:
 
+* Add parameters (as rigid variables) to systems.
+* Add local var definitions to system definitions.
+* Add contracts in system definitions.
+
+]
