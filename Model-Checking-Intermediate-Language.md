@@ -515,8 +515,6 @@ Parallel composition is achieved by applying systems in initial state or transit
       (OneBitCounter car1 start out2 car2) 
   )
 )
-
-
  ```
 
 ### System verification command
@@ -582,12 +580,14 @@ Each conjecture _c<sub>i</sub>_ is a _possible_ auxiliary invariant of _S_ (that
     :output ( (o0 Bool) (o1 Bool) (o2 Bool) )
     :state ( (c0 Bool) (c1 Bool) (c2 Bool) )
     :invariants (
-      (=> start (= 0 (toInt o2 o1 o0)))
-      (=> (historically (not inc)) (= (toInt o2 o1 o0) 0))
-      (=> inc (> (toInt o2' o1' o0') (toInt o2 o1 o0)))
+      (<= 0 (toInt o2 o1 o0) 7)
+      (=> start 
+          (= 0 (toInt o2 o1 o0)))
+      (=> (historically (not inc)) 
+          (= (toInt o2 o1 o0) 0))
       (let ((n (toInt o2 o1 o0)))
         (=> (and inc (< n 7)) 
-            (> (toInt o2' o1' o0') n)))
+            (next (> (toInt o2 o1 o0) n))))
     )
   )
 
@@ -628,9 +628,9 @@ Each conjecture _c<sub>i</sub>_ is a _possible_ auxiliary invariant of _S_ (that
     :output ( (n1 Int) (n2 Int) )
     :state ( (o0 Bool) (o1 Bool) (o2 Bool) )
     :invariants (
-      (= n1 n2)
-      (since start (= n1 n2))
-      (=> (once start) (since start (= n1 n2)))
+      (= n1 n2)                                 ; invalid
+      (since start (= n1 n2))                   ; invalid
+      (=> (once start) (since start (= n1 n2))) ; valid
     )
   )
 ```
