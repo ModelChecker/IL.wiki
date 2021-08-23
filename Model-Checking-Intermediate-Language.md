@@ -607,7 +607,7 @@ define-system ThreeBitCounter
 <tt>&nbsp; :local ((_s<sub>1</sub> σ<sub>1</sub>_) ⋅⋅⋅ (_s<sub>p</sub> σ<sub>p</sub>_))</tt>
 <tt>&nbsp; :assumptions (_a<sub>1</sub> ⋅⋅⋅ a<sub>h</sub>_)</tt>
 <tt>&nbsp; :conjectures (_c<sub>1</sub> ⋅⋅⋅ c<sub>j</sub>_)</tt>
-<tt>&nbsp; :invariants (_p<sub>1</sub> ⋅⋅⋅ p<sub>k</sub>_)</tt>
+<tt>&nbsp; :properties (_p<sub>1</sub> ⋅⋅⋅ p<sub>k</sub>_)</tt>
 <tt>)</tt>
 
 
@@ -630,13 +630,13 @@ where
 
 Let _I<sub>S</sub>_ and _T<sub>S</sub>_ be respectively the initial state condition and transition predicate of _S_.
 
-The command above succeeds if every _p<sub>j</sub>_ is invariant for _S_ under the assumptions A<sub>1</sub> ∧ ⋅⋅⋅ ∧ _A<sub>n</sub>_, that is, if 
+The command above succeeds if every property _P<sub>j</sub>_ is invariant for _S_ under the assumptions A<sub>1</sub> ∧ ⋅⋅⋅ ∧ _A<sub>n</sub>_, that is, if 
 
 _I<sub>S</sub> ∧ **always** T<sub>S</sub> ∧ **always** (A<sub>1</sub> ∧ ⋅⋅⋅ ∧ A<sub>n</sub>) ⇒ **always** (P<sub>1</sub> ∧ ⋅⋅⋅ ∧ P<sub>n</sub>)_
 
 is a valid LTL formula (over the chosen background theory).
 
-Each conjecture _c<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that is, _(I<sub>S</sub> ∧ **always** T<sub>S</sub>) ∧ **always** (A<sub>1</sub> ∧ ⋅⋅⋅ ∧ A<sub>n</sub>) ⇒ **always** C<sub>i</sub>)_ is possibly valid. If it is indeed invariant, it may be used to help prove the formulas _P_ invariant.
+Each conjecture _C<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that is, _(I<sub>S</sub> ∧ **always** T<sub>S</sub>) ∧ **always** (A<sub>1</sub> ∧ ⋅⋅⋅ ∧ A<sub>n</sub>) ⇒ **always** C<sub>i</sub>)_ is possibly valid. If it is indeed invariant, it may be used to help prove the properties _P_ invariant.
 
 #### Examples
 
@@ -648,24 +648,24 @@ Each conjecture _c<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that
 (verify-system NonDetArbiter
   :input ( (r1 Bool) (r2 Bool) )
   :output ( (g1 Bool) (g2 Bool) )
-  :invariants (
-    (p1 "Every request is immediately granted" ; invalid
+  :properties (
+    (p1 "Every request is immediately granted" ; not invariant
       (and (=> r1 g1) (=> r2 g2))
     )
-    (p2 "In the absence of other requests, every request is immediately granted" ; valid
+    (p2 "In the absence of other requests, every request is immediately granted" ; invariant
       (=> (distinct r1 r2) 
           (and (=> r1 g1) (=> r2 g2)))
     )
-    (p3 "A request is granted only if present" ; valid
+    (p3 "A request is granted only if present" ; invariant
       (and (=> g1 r1) (=> g2 r2))
     )
-    (p4 "At most one request is granted at any one time" ; valid
+    (p4 "At most one request is granted at any one time" ; invariant
       (not (and g1 g2)) 
     )
-    (p5 "In case of concurrent requests one of them is always granted" ; valid
+    (p5 "In case of concurrent requests one of them is always granted" ; invariant
       (=> (and r1 r2) (or g1 g2)) 
     )
-    (p6 "If there have been no requests so far then there have been no grants" ; valid
+    (p6 "If there have been no requests so far then there have been no grants" ; invariant
       (=> (historically (and (not r1) (not r2)))
           (historically (and (not g1) (not g2))))
     )
@@ -680,8 +680,8 @@ Each conjecture _c<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that
       (not (and r1 r2))
     )
   )
-  :invariants (
-    (p1 "Every request is immediately granted" ; valid
+  :properties (
+    (p1 "Every request is immediately granted" ; invariant
       (and (=> r1 g1) (=> r2 g2))
     )
   ) 
@@ -701,7 +701,7 @@ Each conjecture _c<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that
   :input ( (inc Bool) (start Bool) )
   :output ( (o0 Bool) (o1 Bool) (o2 Bool) )
   :local ( (c0 Bool) (c1 Bool) (c2 Bool) )
-  :invariants (
+  :properties (
     (p1 "Sanity-check invariant" 
       (<= 0 (toInt o2 o1 o0) 7)
     )
@@ -763,7 +763,7 @@ Each conjecture _c<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that
   :input ( (inc Bool) (start Bool) )
   :output ( (n1 Int) (n2 Int) )
   :local ( (o0 Bool) (o1 Bool) (o2 Bool) )
-  :invs ( (= n1 (count o2 o1 o0)) )
+  :invariant ( (= n1 (count o2 o1 o0)) )
   :comp (
     (ThreeBitCounter inc start o0 o1 o2)
     (DelayedCounter inc start n2)
@@ -774,20 +774,225 @@ Each conjecture _c<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that
 (verify-system CountObserver
   :input ( (inc Bool) (start Bool) )
   :output ( (n1 Int) (n2 Int) )
-  :invariants (
-    (= n1 n2)                                 ; invalid
-    (since start (= n1 n2))                   ; invalid
-    (=> (once start) (since start (= n1 n2))) ; valid
+  :properties (
+    (= n1 n2)                                 ; not invariant
+    (since start (= n1 n2))                   ; not invariant
+    (=> (once start) (since start (= n1 n2))) ; invariant
   )
 )
 ```
 
 ## Extensions
 
-[To do:
+### Contracts
 
-* Add parameters (as rigid variables) to systems.
-* Add local var definitions to system definitions.
-* Add contracts in system definitions.
+[more]
 
-]
+#### Examples
+
+##### Thermostat Controller
+
+```scheme
+;            +-----------------------------------+
+;            |  ThermostatController             |
+;            |                                   |
+;            |    +--------------------+         |
+; --up----------->|                    |         |
+;            |    |   SetDesiredTemp   |--+----------set_temp-->
+; --down--------->|                    |  |      |
+;            |    +--------------------+  |      |
+;            |                            v      |
+;            |    +--------------------------+   |
+; -switch-------->|                          |-------cool-->
+;            |    |       ControlTemp        |   |
+; -out_temp------>|                          |-------heat-->
+;            |    +--------------------------+   |
+;            |                                   |
+;            +-----------------------------------+
+
+;-------------------
+; Global parameters
+;-------------------
+;
+(define-const MIN_TEMP Real 40.0)
+(define-const MAX_TEMP Real 100.0)
+(define-const INI_TEMP Real 70.0)
+(define-const DEADBAND Real 3.0)
+(define-const DIFF Real 3.0)
+
+(declare-enum-sort SwitchPos (Cool Off Heat))
+
+;----------------
+; SetDesiredTemp
+;----------------
+;
+(define-system SetDesiredTemp
+  :input ( (up_button Bool) (down_button Bool) )
+  :output ( (set_temp Real) )
+  :definitions (
+    (inc Bool (and up_button' (<= set_temp (- MAX_TEMP DIFF))))
+    (dec Bool (and down_button' (>= set_temp (+ MIN_TEMP DIFF))))
+  )
+  :assumptions (
+    (a1 "Up/Down button signals are mutually exclusive"
+      (not (and up_button down_button))
+    )
+  )
+  :guarantees (
+    (g0 "Initial set_temp"
+      (initially (= set_temp INIT_TEMP))
+    )
+    (g1 "set_temp increment"
+      (=> inc (= set_temp' (+ set_temp DIFF)))
+    )
+    (g2 "set_temp decrement"
+      (=> dec (= set_temp' (- set_temp DIFF)))
+    )
+    (g3 "set_temp invariance"
+      (=> (not (or inc dec))
+        (= set_temp' set_temp))
+    )
+  )
+)
+
+;-------------
+; ControlTemp
+;-------------
+;
+(define-system ControlTemp
+  :input ( (switch SwitchPos) (current_temp Real) (set_temp Real) )
+  :output ( (cool_act_sig Bool) (heat_act_sig Bool) )
+  :auxiliary (
+    (cool_start Bool
+      :def (and (= switch Cool)
+             (> current_temp (+ set_temp DEADBAND)))
+    )
+    (cool_mode Bool
+      :init cool_start
+      :next (or cool_start'
+              (and cool_mode
+                (= switch' Cool)
+                (> current_temp' set_temp')))
+    )
+    (heat_start Bool
+      :def (and (= switch Heat)
+             (< current_temp (- set_temp DEADBAND)))
+    )
+    (heat_mode Bool 
+      :init heat_start
+      :next (or heat_start'
+              (and heat_mode
+                (= switch' Heat)
+                (< current_temp' set_temp')))
+    )
+    (off_mode Bool 
+      :def (and (not cool_mode) (not heat_mode))
+    )
+  )
+  :guarantees (
+    (g1 "Cooling activation"
+      (= cool_act_sig cool_mode)
+    )
+    (g2 "Heating activation" 
+      (= heat_act_sig heat_mode)
+    )
+    (g3 "Heating and cooling mutually exclusive"
+      (not (and heat_act_sig cool_act_sig))
+    )
+  )
+)
+
+;----------------------
+; ThermostatController
+;----------------------
+;
+(define-system ThermostatController
+  :input ( (switch SwitchPo) (up Bool) (down Bool) (in_temp Real) )
+  :output ( (cool Bool) (heat Bool) (set_tempReal) )
+  :invariants (
+    (SetDesireTemp up down set_temp)
+    (ControlTemp switch in_temp set_temp cool heat)
+  )
+  :assumptions (
+    (a1 "Up/Down button signals are mutually exclusive" 
+      (not (and up_button down_button))
+    )  
+
+  )
+  :auxiliary (
+    (in_deadzone Bool
+      :def (<= (- set_temp DEADBAND) in_temp (+ set_temp DEADBAND))
+    )
+    (system_off Bool
+      :def (and (not cool) (not heat))
+    )
+
+  )
+  :guarantees (
+    (g1 "Initial temperature is in range":
+      (<= MIN_TEM INIT_TEMP MAX_TEMP)
+    )  
+    (g2 "Deadband and Diff are positive values"
+      (and (> DEADBAND 0.0) (> DIFF 0.0))
+    )
+    (g3 "No activation signal is enabled if switch is in Off"
+      (=> (= switch Off) (and (not cool) (not heat)))
+    )
+    (g4 "Cooling system is turned On only if switch is in Cool"
+      (=> cool (= switch Cool))
+    )
+    (g5 "Heating system is turned On only if switch is in Heat"
+      (=> cool (= switch Heat))
+    )
+    (g6 "Activation signals are never enabled at the same time"
+      (not (and cool heat))
+    )
+    (g7 "set_temp is always in range"
+      (<= MIN_TEMP set_temp MAX_TEMP)
+    )
+    (g8 "set_temp doesn't change if no button is pressed"
+      (=> (and (not up') (not down') 
+        (= set_temp' set_temp))
+    )      
+    (g9 "set_temp doesn't decrease if the up button is pressed"
+      (=> up' 
+        (>= set_temp' set_temp))
+    )
+    (g10 "set_temp doesn't increase if the down button is pressed":
+      (=> down' 
+        (<= set_temp' set_temp))
+    )
+    (g11 "System is Off if indoor temperature is in the dead zone and system was Off in the previous step"
+      (=> (and in_deadzone' system_off) system_off')
+    )
+    (g12 "Cooling system is On only if indoor temperature is higher than set_temp":
+      (=> cool (> in_temp set_temp))
+    )
+    (g13 "Heating system is On only if indoor temperature is lower than set_temp":
+      (=> heat (< in_temp set_temp))
+    )
+    (g14 "Cooling system is On if switch is in Cool and the indoor temperature is higher than set_temp plus deadband"
+      (=> (and (= switch Cool) (> in_temp (+ set_temp DEADBAND)))
+        cool)
+    )
+    (g15 "Heating system is On if switch is in Heat and the indoor temperature is lower than set_temp plus deadband"
+      (=> (and (= switch Heat) (> in_temp (+ set_temp DEADBAND)))
+        cool)
+    )
+    (g16 "Once cooling system is On, it remains On as long as set_temp has not been reached and switch is in Cool"
+      (=> (and (since cool (= switch Cool))
+            (> in_temp set_temp)) 
+        cool))
+    )
+    (g17 "Once heating system is On, it remains On as long as set_temp has not been reached and switch is in Heat"
+      (=> (and (since heat (= switch Heat))
+            (< in_temp set_temp)) 
+        heat))
+    )
+  )
+)
+```
+
+## Parameters
+
+[parameters as rigid variables]
