@@ -87,6 +87,8 @@ MoChIL adopts the following SMT-LIB commands:
   (e.g., integers, reals, bit vectors, and so on) as well as the language of allowed logical constraints 
   (e.g., quantifier-free, linear, etc.).
 
+Another addition to SMT-LIB is the binary symbol `!=` for disequality.
+For each term `s` and `t` of the same sort, `(!= s t)` has the same meaning as `(not (= s t))` or, equivalently, `(distinct s t)`.
 
 ## MoChIL-specific commands
 
@@ -105,6 +107,7 @@ Declares _s_ to be an enumerative type with (distinct) values _c<sub>1</sub>_, .
 <!-- <tt>&nbsp; :sub (_sub<sub>1</sub> ⋅⋅⋅ sub<sub>k</sub>_) ; subsystems</tt><br> -->
 <tt>&nbsp; :init (_I<sub>1</sub> ⋅⋅⋅ I<sub>q</sub>_)</tt><br>
 <tt>&nbsp; :trans (_T<sub>1</sub> ⋅⋅⋅ T<sub>r</sub>_)</tt><br>
+<tt>&nbsp; :invariant (_P<sub>1</sub> ⋅⋅⋅ P<sub>s</sub>_)</tt><br>
 <tt>)</tt>
 
 
@@ -115,12 +118,13 @@ where
 * each _o<sub>j</sub>_ is an _output_ variable of sort _τ<sub>j</sub>_;
 * each _s<sub>j</sub>_ is a _current-state_ variable of sort _σ<sub>j</sub>_;
 * the system's _next-state variables_ are not provided explicitly but are denoted by convention appending ' to the names of the _current-state_ variables _i<sub>j</sub>_, _o<sub>j</sub>_, and _s<sub>j</sub>_;
-* each _I<sub>j</sub>_ is an SMT-LIB formula over the input, output and current-state variables or a _system application_; 
-* each _T<sub>j</sub>_ is an SMT-LIB formula over all of the system's variables or a _system application_;
+* each _I<sub>j</sub>_ is an SMT-LIB formula over the input, output and current-state variables or a _system application_ that expresses a constraint on the initial states of _S_; 
+* each _T<sub>j</sub>_ is an SMT-LIB formula over all of the system's variables or a _system application_ that expresses a constraint on the state transitions of _S_;
+* each _P<sub>j</sub>_ is an SMT-LIB formula over all of the _unprimed_ system's variables that expresses a constraint on all reachable states of _S_;
 * a system application has the form (_S<sub>i</sub>_ _x<sub>i<sub>1</sub></sub> ⋅⋅⋅ x<sub>i<sub>m</sub></sub> y<sub>i<sub>1</sub></sub> ⋅⋅⋅ y<sub>i<sub>n</sub></sub>_) where _S<sub>i<sub>_ is a system other than _S_ with <sub>i<sub>m</sub></sub> inputs and <sub>i<sub>n</sub></sub> outputs, and each _x_ is a variable of _S_ and each _y_ is a local or output variable of _S_.
 
 
-The various aspects of the system are provided as SMT-LIB attribute-value pairs. The order of the attributes can be arbitrary but each attribute can occur at most once.  A missing attribute stands for a default value: the empty list <tt>()</tt>. The sequence of formulas in the <tt>:init</tt> (resp., <tt>:trans</tt>) attribute is to be understood conjunctively. 
+The various aspects of the system are provided as SMT-LIB attribute-value pairs. The order of the attributes can be arbitrary but each attribute can occur at most once.  A missing attribute stands for a default value: the empty list <tt>()</tt>. The sequence of formulas in the <tt>:init</tt> (resp., <tt>:trans</tt> and <tt>:invariant</tt>) attribute is to be understood conjunctively. 
 
 #### Semantics
 
@@ -130,9 +134,9 @@ _S = ( λ**i**:**δ** λ**o**:**τ** I<sub>S</sub>[**i**,**o**,**s**], λ**i**:*
 
 defining a transitions system with initial state condition _I<sub>S</sub>_ and transition relation _T<sub>S</sub>_ where
 
-* _I<sub>S</sub> = I<sub>1</sub> ∧ ⋅⋅⋅ ∧ I<sub>q</sub>_;
+* _I<sub>S</sub> = I<sub>1</sub> ∧ ⋅⋅⋅ ∧ I<sub>q</sub> ∧ P<sub>1</sub> ∧ ⋅⋅⋅ ∧ P<sub>s</sub>_;
 
-* _T<sub>S</sub> = T<sub>1</sub> ∧ ⋅⋅⋅ ∧ T<sub>r</sub>_;
+* _T<sub>S</sub> = T<sub>1</sub> ∧ ⋅⋅⋅ ∧ T<sub>r</sub> ∧ (P<sub>1</sub> ∧ ⋅⋅⋅ ∧ P<sub>s</sub> )[**i** ↦ **i'**, **o** ↦ **o'**, **s** ↦ **s'**]_;
 
 * If _I<sub>i</sub>_ is the application (S<sub>i</sub> **x**<sub>i</sub> **y**<sub>i</sub>), it is syntactic sugar for the formula _fresh(fst(S<sub>i</sub>) **x**<sub>i</sub> **y**<sub>i</sub>)_;
 
@@ -142,9 +146,12 @@ defining a transitions system with initial state condition _I<sub>S</sub>_ and t
 
 * for any formula _F_,  the expression _fresh(F)_ denotes the formula obtained from _F_ by replacing each free variable of _F_ by a fresh variable.
 
-**Note:** The full set _**s**_ of local variables of _S_ is (recursively) the disjoint union of the variables declared in the <tt>:local</tt> attribute together with the local variables of all the systems applied in <tt>:init</tt> or <tt>:trans</tt>.
+**Notes:** 
+* The full set _**s**_ of local variables of _S_ is (recursively) the disjoint union of the variables declared in the <tt>:local</tt> attribute together with the local variables of all the systems applied in <tt>:init</tt> or <tt>:trans</tt>.
 
-**Note:** The order of the formulas in <tt>:init</tt> (resp., <tt>:trans</tt>) does not matter.
+* The order of the formulas in <tt>:init</tt>, <tt>:trans</tt> and   <tt>:invariant</tt> attributes does not matter.
+
+* _T<sub>S</sub>_ is not required to be functional over inputs and current state, thus allowing the modeling of non-deterministic systems.
 
 ##### Trace Semantics 
 
@@ -152,18 +159,30 @@ Let's extend the syntax and the semantics of (first-order) LTL to allow primed s
 
 Then, the set of traces defined by the transition system _(I<sub>S</sub>, T<sub>S</sub>)_ is exactly the set of traces that satisfy the LTL formula: _I<sub>S</sub>[**i**,**o**,**s**] ∧ **always** T<sub>S</sub>[**i**,**o**,**s**,**i'**,**o'**,**s'**]_.
 
+> **Discussion:** Should we restrict the semantics to infinite traces only?  
+>
+> Since it is possible to define systems that have _deadlock_ states (reachable states with no successors, more precisely, reachable states falsifying the transition constraints), finite traces ending in a deadlock state have to be excluded from the semantics. In that case though, it is not possible to disprove safety properties by means of a finite counterexample trace because that trace may not extend to an infinite trace of the system.
+>
+> In contrast, allowing finite traces as well in the semantics has the problem that ...
+> 
+
+
+
 
 ##### Sanity requirements on _I<sub>S</sub>_ and _T<sub>S</sub>_
 
-Let's refer to the current values of the local variables of a system as its _local state_.
-Intuitively,
+One way to address the deadlock state problem could be to consider only infinite traces in the semantics but also consider only systems that do not deadlock (systems are are meant to deadlock, for instance, reach a finite state, can be always modeled with states that cycle back to themselves and produce stuttering outputs).
 
-1. _I<sub>S</sub>_ should be satisfied by a non-empty set of local states for all possible input tuples.
+Intuitively, for a system definition to define a state with no deadlocks:
 
-2. _T<sub>S</sub>_ should denote a right-total relation over local states that also imposes no constraints on the value of the input variables.
+1. _I<sub>S</sub>_ should be satisfied by a non-empty set of states for all possible values given to the input variables.
 
-The totality restriction ensures that there are no _stuck_ states: from any state and for any possible next input there is a possible next output and next state. 
-(As usual, this is with no loss of generality as a system with a final state can be modeled as one with a self-loop.)
+Any assignment of values to the input variables can be extended to a total assignment (to all the unprimed variables) that satisfies _I<sub>S</sub>_.
+
+2. For any reachable state _s_, any assignment of the primed input variables can be extended to a total assignment _s'_ so that _s,s'_ satisfies _T<sub>S</sub>_.
+
+
+The first restriction above guarantees that the system can start at all. The second ensures that from any reachable state and for any new input the system can move to another state _and_ produce output.
 
 * A sufficient condition for (1) is that the following formula is valid in the (previously specified) background theory [to be double checked]: 
 
@@ -171,14 +190,13 @@ The totality restriction ensures that there are no _stuck_ states: from any stat
 
 * A sufficient condition for (2) is that the following formula is valid in the background theory  [to be double checked]: 
 
-  _∀ **i'** ∀ **i** ∀ **o** ∀ **s** ∃ **o'** ∃ **s'** T<sub>S</sub>_
+  _∀ **i** ∀ **o** ∀ **s** ∀ **i'** ∃ **o'** ∃ **s'** T<sub>S</sub>_
  
   This condition is not necessary, however, since it applies also to unreachable states. Let _Reachable[**i**, **o**, **s**]_ denote the (possibly higher-order) formula satisfied exactly by the reachable states of _S_. Then, a more accurate sufficient condition for (2) above would be the validity of the formula:
 
-  _∀ **i'** ∀ **i** ∀ **o** ∀ **s** ∃ **o'** ∃ **s'** (Reachable[**i**,**o**,**s**] ⇒ T<sub>S</sub>)_
+  _∀ **i** ∀ **o** ∀ **s** ∀ **i'** ∃ **o'** ∃ **s'** (Reachable[**i**,**o**,**s**] ⇒ T<sub>S</sub>)_
 
-
-**Note:** _T<sub>S</sub>_ is not required to be functional over inputs and current state, thus allowing the modeling of non-deterministic systems.
+In general, checking the two sufficient conditions above automatically can be impossible or very expensive (because of the quantifier alternations in the conditions).
 
 
 #### Examples, non-composite systems
@@ -531,7 +549,7 @@ Parallel composition is achieved by applying systems in initial state or transit
   :input ( (inc Bool) (start Bool) )
   :output ( (out Bool) (carry Bool) )
   :local ( (set Bool) (reset Bool) )
-  :inv ( 
+  :invariant ( 
      ; _one-state_ constraints asserted for every state
      (= set (and inc (not reset)))
      (= reset (or carry start))
@@ -550,18 +568,17 @@ Parallel composition is achieved by applying systems in initial state or transit
   :input ( (inc Bool) (start Bool) )
   :output ( (out Bool) (carry Bool) )
   :local ( (set Bool) (reset Bool) )
-  :inv ( 
+  :invariant ( 
      ; _one-state_ constraints asserted for every state
      (= set (and inc (not reset)))
      (= reset (or carry start))
      (= carry (and inc out))
   )
-  :comp ( 
-    ; constraints added to both initial state and transition relations
+  :compose ( ; new attribute
+    ; application below is implicitly added to both :init and :trans
     (Latch set reset out) 
   )
 )
-
 
 
 ; 'ThreeBitCounter' implements a 3-bit resettable counter
@@ -590,7 +607,7 @@ define-system ThreeBitCounter
   :input ( (inc Bool) (start Bool) )
   :output ( (out0 Bool) (out1 Bool) (out2 Bool) )
   :local ( (car0 Bool) (car1 Bool) (car2 Bool) )
-  :comp (
+  :compose (
     (OneBitCounter inc start out0 car0) 
     (OneBitCounter car0 start out1 car1)
     (OneBitCounter car1 start out2 car2) 
@@ -616,15 +633,16 @@ where
 * _S_ is the identifier of a previously defined system with _m_ inputs, _n_ outputs, and _p_ local variables;
 * each _i<sub>j</sub>_ is a renaming of the corresponding input variable of _S_ of sort _δ<sub>i</sub>_;
 * each _o<sub>j</sub>_ is a renaming of the corresponding output variable of _S_ of sort _τ<sub>i</sub>_;
-* each _s<sub>j</sub>_ is a renaming of the corresponding state variable of _S_ of sort _σ<sub>i</sub>_;
+* each _s<sub>j</sub>_ is a renaming of the corresponding local variable of _S_ of sort _σ<sub>i</sub>_;
 * each _a<sub>j</sub>_ is a triple of the form <tt>(_n<sub>j</sub> l<sub>j</sub> A<sub>j</sub>_)</tt>  
-* each _A<sub>j</sub>_ is a pLTL formula over input and state variables;
+* each _A<sub>j</sub>_ is a pLTL formula over input and local variables;
 * each _c<sub>j</sub>_ is a triple of the form <tt>(_n<sub>j</sub> l<sub>j</sub> C<sub>j</sub>_)</tt>
-* each _C<sub>j</sub>_ is a pLTL formula over input, output and state variables;
+* each _C<sub>j</sub>_ is a pLTL formula over input, output and local variables;
 * each _p<sub>j</sub>_ is a triple of the form <tt>(_n<sub>j</sub> l<sub>j</sub> P<sub>j</sub>_)</tt>
-* each _P<sub>j</sub>_ is a pLTL formula over input, output and state variables;
+* each _P<sub>j</sub>_ is a pLTL formula over input, output and local variables;
 * each _n<sub>j</sub>_ is fresh identifier 
 * each _l<sub>j</sub>_ is a string literal
+* a pLTL formula is an FOL formula with past LTL operators (**historically**, **previously**, **once**, ...) 
 
 **Note:** The ids _n<sub>j</sub>_ are meant to be user-defined names for the assumption/conjecture/invariant. The strings _n<sub>j</sub>_ are labels that can be attached for convenience, especially when producing output.
 
@@ -638,12 +656,34 @@ is a valid LTL formula (over the chosen background theory).
 
 Each conjecture _C<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that is, _(I<sub>S</sub> ∧ **always** T<sub>S</sub>) ∧ **always** (A<sub>1</sub> ∧ ⋅⋅⋅ ∧ A<sub>n</sub>) ⇒ **always** C<sub>i</sub>)_ is possibly valid. If it is indeed invariant, it may be used to help prove the properties _P_ invariant.
 
+
+
 #### Examples
 
 ```scheme
 ;---------
 ; Arbiter
 ;---------
+
+(define-system NonDetArbiter
+  :input ( (req1 Bool) (req2 Bool) )
+  :output ( (gran1 Bool) (gran2 Bool) )
+  :local ( (s Bool) )
+  :init ( (not gran1) (not gran2) )  ; nothing is granted initially
+  :trans (
+    (=> (and (not req1') (not req2'))
+        (and (not gran1') (not gran2')))
+    (=> (and req1' (not req2'))
+        (and 'gran1 (not gran2')))
+    (=> (and (not req1') req2')
+        (and (not gran1') gran2'))
+    (=> (and req1' req2')
+        ; the unconstrained value of `s` is used as non-deterministic choice
+        (ite s'
+          (and gran1' (not gran2')
+          (and (not gran1') gran2'))))
+  ) 
+)
 
 (verify-system NonDetArbiter
   :input ( (r1 Bool) (r2 Bool) )
@@ -729,16 +769,16 @@ Each conjecture _C<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that
 (define-system DelayedCounter
   :input ( (inc Bool) (start Bool) )
   :output ( (n Int) )
-  :local ( (next Int) )
+  :local ( (c Int) )
   :init ( 
     (= n 0) 
-    (= next (ite (and int (not start)) 0 1)) 
+    (= c (ite (and inc (not start)) 1 0)) 
   )
   :trans ( 
-    (= n' next) 
-    (= next' (ite start 0
-               (ite inc (ite (= n 7) 0 (+ next 1))
-                 next)))
+    (= n' c) 
+    (= c' (ite start' 0
+            (ite (not inc') c 
+              (ite (= c 7) 0 (+ c 1)))))
   )
 )
 
@@ -764,20 +804,19 @@ Each conjecture _C<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that
   :output ( (n1 Int) (n2 Int) )
   :local ( (o0 Bool) (o1 Bool) (o2 Bool) )
   :invariant ( (= n1 (count o2 o1 o0)) )
-  :comp (
+  :compose (
     (ThreeBitCounter inc start o0 o1 o2)
     (DelayedCounter inc start n2)
   )
 )
 
-
 (verify-system CountObserver
   :input ( (inc Bool) (start Bool) )
   :output ( (n1 Int) (n2 Int) )
   :properties (
-    (= n1 n2)                                 ; not invariant
-    (since start (= n1 n2))                   ; not invariant
-    (=> (once start) (since start (= n1 n2))) ; invariant
+    (p1 "" (= n1 n2))                                 ; not invariant
+    (p2 "" (since start (= n1 n2)))                   ; not invariant
+    (p3 "" (=> (once start) (since start (= n1 n2)))) ; invariant
   )
 )
 ```
@@ -829,9 +868,11 @@ Each conjecture _C<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that
 (define-system SetDesiredTemp
   :input ( (up_button Bool) (down_button Bool) )
   :output ( (set_temp Real) )
-  :definitions (
-    (inc Bool (and up_button' (<= set_temp (- MAX_TEMP DIFF))))
-    (dec Bool (and down_button' (>= set_temp (+ MIN_TEMP DIFF))))
+  :auxiliary (
+    (inc Bool 
+      :def (and up_button (<= set_temp (- MAX_TEMP DIFF))))
+    (dec Bool 
+      :def (and down_button (>= set_temp (+ MIN_TEMP DIFF))))
   )
   :assumptions (
     (a1 "Up/Down button signals are mutually exclusive"
