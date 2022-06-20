@@ -1,23 +1,45 @@
 # Model Checking Intermediate Language (Draft)
 
-The Model Checking Intermediate Language (MoChIL, for short) is an intermediate language meant to be a common input and output standard for model checker for finite- *and* infinite-state systems.
+The Model Checking Intermediate Language (MoChIL, for short) is an intermediate language meant to be a common input and output standard for model checker for finite- and infinite-state systems, with an initial focus is on finite-state ones.
 
 
 ## General Design Philosophy
 
-MoChIL is an extension the SMT-LIB language with new commands to define and verify systems.
-It allows the definition of (finite or infinite-state) multi-component synchronous reactive systems.
-It also allows the specification and checking of state invariants and transition invariants, possibly under fairness conditions on input values. 
 
-It assumes a linear notion of time and hence has a standard trace-based semantics.
+MoChIL has been designed to be general enough to be a target language for a variety of user-facing model specification languages.
+
+For being an intermediate language, its models are meant to be produced and processed by tools, hence it was designed to have
+
+* simple, easily parsable syntax
+* minimal syntactic sugar, at least initially
+* simple semantics
+* a small but comprehensive set of commands
+* simple translations to lower level modeling languages such as Btor2 and Aiger.
+
+Based on these principles, MoChIL provides no direct support for many of the features offered by current hardware modeling languages such as VHDL and Verilog or more general purpose system modeling languages such as SMV, TLA+, PROMELA, Simulink, SCADE, Lustre. 
+However, it strives to offer enough capability so that problems expressed in those languages can be reduced to problems in MoChIL.
+
+
+
+MoChIL is an extension the SMT-LIB language with new commands to define and verify systems.
+It allows the definition of multi-component synchronous reactive systems.
+It also allows the specification and checking of state invariants, transition invariants and deadlocks, possibly under fairness conditions on input values. 
+
+
+
+
+
+MoChIL assumes a linear notion of time and hence has a standard trace-based semantics.
 
 Each system definition:
 * is parametrized by a state signature, a sequence of sorted variables;
-* is hierarchical: may include (λ applications) instances of previously defined systems as subsystems;
-* may be associated to (proved) state invariants (one-state properties) and transition invariants (two-properties);
-* may be abstracted by its associated properties.
+* divides state variables into input, output and local variables;
+* it defines a _transition systems_ via the formalization of an initial state predicate and a transition predicate from (many-sorted) FOL;
+* can be expressed as the synchronous or asynchronous composition of other systems 
+<!-- * may be associated to (proved) state invariants (one-state properties) and transition invariants (two-properties); -->
+<!-- * may be abstracted by its associated properties. -->
 
-If _F_ is a formula and _**x**_ a tuple of distinct variables, let _F[**x**]_ express the fact that every variable in _**x**_ is free in _F_.
+**Notation:** If an FOL _F_ is a formula and _**x**_ a tuple of distinct variables, let _F[**x**]_ express the fact that every variable in _**x**_ is free in _F_.
 
 Formally, a transition system _S_ is a pair of predicates of the form
 
@@ -27,7 +49,7 @@ where
 
 * _**i** = (i<sub>1</sub>, ..., i<sub>m</sub>)_ and _**i'** = (i<sub>1</sub>', ..., i<sub>m</sub>')_ are two tuples of _input variables_, both of type _**δ** = (δ<sub>1</sub>, ..., δ<sub>m</sub>)_
 
-* _**s** = (s<sub>1</sub>, ..., s<sub>p</sub>)_ and _**s'** = (s<sub>1</sub>', ..., s<sub>p</sub>')_ are two tuples of local (state) variables_, both of type _**σ** = (σ<sub>1</sub>, ..., σ<sub>p</sub>)_
+* _**s** = (s<sub>1</sub>, ..., s<sub>p</sub>)_ and _**s'** = (s<sub>1</sub>', ..., s<sub>p</sub>')_ are two tuples of _local (or, internal state) variables_, both of type _**σ** = (σ<sub>1</sub>, ..., σ<sub>p</sub>)_
 
 * _**o** = (o<sub>1</sub>, ..., o<sub>n</sub>)_ and _**o'** = (o<sub>1</sub>', ..., o<sub>n</sub>')_  are two tuples of _output variables_, both of type _**τ** = (τ<sub>1</sub>, ..., τ<sub>n</sub>)_
 
@@ -87,7 +109,7 @@ MoChIL adopts the following SMT-LIB commands:
   (e.g., integers, reals, bit vectors, and so on) as well as the language of allowed logical constraints 
   (e.g., quantifier-free, linear, etc.).
 
-Another addition to SMT-LIB is the binary symbol `!=` for disequality.
+One addition to SMT-LIB is the binary symbol `!=` for disequality.
 For each term `s` and `t` of the same sort, `(!= s t)` has the same meaning as `(not (= s t))` or, equivalently, `(distinct s t)`.
 
 ## MoChIL-specific commands
@@ -107,7 +129,7 @@ Declares _s_ to be an enumerative type with (distinct) values _c<sub>1</sub>_, .
 <!-- <tt>&nbsp; :sub (_sub<sub>1</sub> ⋅⋅⋅ sub<sub>k</sub>_) ; subsystems</tt><br> -->
 <tt>&nbsp; :init (_I<sub>1</sub> ⋅⋅⋅ I<sub>q</sub>_)</tt><br>
 <tt>&nbsp; :trans (_T<sub>1</sub> ⋅⋅⋅ T<sub>r</sub>_)</tt><br>
-<tt>&nbsp; :invariant (_P<sub>1</sub> ⋅⋅⋅ P<sub>s</sub>_)</tt><br>
+<tt>&nbsp; :inv (_P<sub>1</sub> ⋅⋅⋅ P<sub>s</sub>_)</tt><br>
 <tt>)</tt>
 
 
@@ -116,15 +138,16 @@ where
 * _S_ is the system's identifier;
 * each _i<sub>j</sub>_ is an _input_ variable of sort _δ<sub>j</sub>_;
 * each _o<sub>j</sub>_ is an _output_ variable of sort _τ<sub>j</sub>_;
-* each _s<sub>j</sub>_ is a _current-state_ variable of sort _σ<sub>j</sub>_;
-* the system's _next-state variables_ are not provided explicitly but are denoted by convention appending ' to the names of the _current-state_ variables _i<sub>j</sub>_, _o<sub>j</sub>_, and _s<sub>j</sub>_;
+* each _s<sub>j</sub>_ is a _local_ variable of sort _σ<sub>j</sub>_;
+* each _i<sub>j</sub>_, _o<sub>j</sub>_, _s<sub>j</sub>_ denote _current-state_ values
+* _next-state variables_ are not provided explicitly but are denoted by convention appending ' to the names of the current-state variables _i<sub>j</sub>_, _o<sub>j</sub>_, and _s<sub>j</sub>_;
 * each _I<sub>j</sub>_ is an SMT-LIB formula over the input, output and current-state variables or a _system application_ that expresses a constraint on the initial states of _S_; 
 * each _T<sub>j</sub>_ is an SMT-LIB formula over all of the system's variables or a _system application_ that expresses a constraint on the state transitions of _S_;
 * each _P<sub>j</sub>_ is an SMT-LIB formula over all of the _unprimed_ system's variables that expresses a constraint on all reachable states of _S_;
 * a system application has the form (_S<sub>i</sub>_ _x<sub>i<sub>1</sub></sub> ⋅⋅⋅ x<sub>i<sub>m</sub></sub> y<sub>i<sub>1</sub></sub> ⋅⋅⋅ y<sub>i<sub>n</sub></sub>_) where _S<sub>i<sub>_ is a system other than _S_ with <sub>i<sub>m</sub></sub> inputs and <sub>i<sub>n</sub></sub> outputs, and each _x_ is a variable of _S_ and each _y_ is a local or output variable of _S_.
 
 
-The various aspects of the system are provided as SMT-LIB attribute-value pairs. The order of the attributes can be arbitrary but each attribute can occur at most once.  A missing attribute stands for a default value: the empty list <tt>()</tt>. The sequence of formulas in the <tt>:init</tt> (resp., <tt>:trans</tt> and <tt>:invariant</tt>) attribute is to be understood conjunctively. 
+The various aspects of the system are provided as SMT-LIB attribute-value pairs. The order of the attributes can be arbitrary but each attribute can occur at most once.  A missing attribute stands for a default value: the empty list <tt>()</tt>. The sequence of formulas in the <tt>:init</tt> (resp., <tt>:trans</tt> and <tt>:inv</tt>) attribute is to be understood conjunctively. 
 
 #### Semantics
 
@@ -149,7 +172,7 @@ defining a transitions system with initial state condition _I<sub>S</sub>_ and t
 **Notes:** 
 * The full set _**s**_ of local variables of _S_ is (recursively) the disjoint union of the variables declared in the <tt>:local</tt> attribute together with the local variables of all the systems applied in <tt>:init</tt> or <tt>:trans</tt>.
 
-* The order of the formulas in <tt>:init</tt>, <tt>:trans</tt> and   <tt>:invariant</tt> attributes does not matter.
+* The order of the formulas in <tt>:init</tt>, <tt>:trans</tt> and   <tt>:inv</tt> attributes does not matter.
 
 * _T<sub>S</sub>_ is not required to be functional over inputs and current state, thus allowing the modeling of non-deterministic systems.
 
@@ -171,39 +194,34 @@ Then, the set of traces defined by the transition system _(I<sub>S</sub>, T<sub>
 
 ##### Sanity requirements on _I<sub>S</sub>_ and _T<sub>S</sub>_
 
-One way to address the deadlock state problem could be to consider only infinite traces in the semantics but also consider only systems that do not deadlock (systems are are meant to deadlock, for instance, reach a finite state, can be always modeled with states that cycle back to themselves and produce stuttering outputs).
+One way to address the deadlock state problem is to consider only infinite traces in the semantics (systems that are meant to reach a final state can be always modeled with states that cycle back to themselves and produce stuttering outputs).
+In that semantics, the reachability of a deadlock state (a state with no successors in the transition relation) indicates an error in the system's definition.
 
-Intuitively, for a system definition to define a state with no deadlocks:
+Intuitively, for a system definition to define a system with no deadlocks:
 
-1. _I<sub>S</sub>_ should be satisfied by a non-empty set of states for all possible values given to the input variables.
+1. Any assignment of values to the input variables can be extended to a total assignment (to all the unprimed variables) that satisfies _I<sub>S</sub>_.
 
-Any assignment of values to the input variables can be extended to a total assignment (to all the unprimed variables) that satisfies _I<sub>S</sub>_.
-
-2. For any reachable state _s_, any assignment of the primed input variables can be extended to a total assignment _s'_ so that _s,s'_ satisfies _T<sub>S</sub>_.
+2. For any reachable state _s_, any assignment to the primed input variables can be extended to a total assignment _s'_ so that _s,s'_ satisfies _T<sub>S</sub>_.
 
 
-The first restriction above guarantees that the system can start at all. The second ensures that from any reachable state and for any new input the system can move to another state _and_ produce output.
+The first restriction above guarantees that the system can start at all. The second ensures that from any reachable state and for any new input the system can move to another state (_and so_ also produce output).
 
-* A sufficient condition for (1) is that the following formula is valid in the (previously specified) background theory [to be double checked]: 
+* A sufficient condition for (1) is that the following formula is valid in the (previously specified) background theory:  _∀ **i** ∃ **o** ∃ **s** I<sub>S</sub>_
 
-  _∀ **i** ∃ **o** ∃ **s** I<sub>S</sub>_
-
-* A sufficient condition for (2) is that the following formula is valid in the background theory  [to be double checked]: 
-
-  _∀ **i** ∀ **o** ∀ **s** ∀ **i'** ∃ **o'** ∃ **s'** T<sub>S</sub>_
+* A sufficient condition for (2) is that the following formula is valid in the background theory: _∀ **i** ∀ **o** ∀ **s** ∀ **i'** ∃ **o'** ∃ **s'** T<sub>S</sub>_
  
-  This condition is not necessary, however, since it applies also to unreachable states. Let _Reachable[**i**, **o**, **s**]_ denote the (possibly higher-order) formula satisfied exactly by the reachable states of _S_. Then, a more accurate sufficient condition for (2) above would be the validity of the formula:
+  This condition is not necessary, however, since it need not apply to unreachable states. Let _Reachable[**i**, **o**, **s**]_ denote the (possibly higher-order) formula satisfied exactly by the reachable states of _S_. Then, a more accurate sufficient condition for (2) above would be the validity of the formula:
 
   _∀ **i** ∀ **o** ∀ **s** ∀ **i'** ∃ **o'** ∃ **s'** (Reachable[**i**,**o**,**s**] ⇒ T<sub>S</sub>)_
 
-In general, checking the two sufficient conditions above automatically can be impossible or very expensive (because of the quantifier alternations in the conditions).
+**Note:** In general, checking the two sufficient conditions above automatically can be impossible or very expensive (because of the quantifier alternations in the conditions).
 
 
 #### Examples, non-composite systems
 
 (Adapted from "Principles of Cyber-Physical Systems" by R. Alur, 2015)
 
-**Note:** When reading these examples, it is helpful to keep in mind that, intuitively, in the <tt>:init</tt> formulas the input values are given and the local and state values are to be defined with respect to them. In contrast, in the <tt>:trans</tt> formulas the new input values, and old input, output and local values are given, and the new local and state values are to be defined.
+**Note:** When reading these examples, it is helpful to keep in mind that, intuitively, in the <tt>:init</tt> formulas the input values are given and the local and output values are to be defined with respect to them. In contrast, in the <tt>:trans</tt> formulas the new input values, and old input, output and local values are given, and the new local and output values are to be defined.
 
 
 ```scheme
@@ -248,7 +266,7 @@ In general, checking the two sufficient conditions above automatically can be im
   :local ( (status LightStatus) (n Int) )
   :init ( 
     (= n 0)
-    (ite press (= status on) (status off))
+    (ite press (= status on) (= status off))
     (= sig (= status on))
   )
   :trans (
@@ -393,8 +411,9 @@ In general, checking the two sufficient conditions above automatically can be im
   :input ( (in (Event Int)) )
   :output ( (out (Event Int)) )
   :local ( (s Bool) )
-  :init ( (= out (ite s in none)) )    ; whether the input event is transmitted depends on s
-  :trans ( (= out' (ite s in' none)) ) ; s is unconstrained so can take any value during execution
+  ; whether the input event is transmitted depends on s
+  ; s is unconstrained so can take any value during execution
+  :inv ( (= out (ite s in none)) )    
 )
 
 ; A system that simply passes along the current input `in` when the `clock` input is true.
@@ -402,8 +421,7 @@ In general, checking the two sufficient conditions above automatically can be im
 ; Until `clock` is true for the first time it outputs the initial value of `init`.
 (define-system StutteringClockedCopy 
   :input ( (clock Bool) (init Int) (in Int) )
-  :output ( (out (Event Int)) )
-  :local ( (s int) )
+  :output ( (out Int) )
   :init ( (ite clock (= out s in) (= out s init)) )
   :trans ( (ite clock (= out' s' in) (= out' s' s)) )
 )
@@ -549,7 +567,7 @@ Parallel composition is achieved by applying systems in initial state or transit
   :input ( (inc Bool) (start Bool) )
   :output ( (out Bool) (carry Bool) )
   :local ( (set Bool) (reset Bool) )
-  :invariant ( 
+  :inv ( 
      ; _one-state_ constraints asserted for every state
      (= set (and inc (not reset)))
      (= reset (or carry start))
@@ -568,7 +586,7 @@ Parallel composition is achieved by applying systems in initial state or transit
   :input ( (inc Bool) (start Bool) )
   :output ( (out Bool) (carry Bool) )
   :local ( (set Bool) (reset Bool) )
-  :invariant ( 
+  :inv ( 
      ; _one-state_ constraints asserted for every state
      (= set (and inc (not reset)))
      (= reset (or carry start))
@@ -618,14 +636,17 @@ define-system ThreeBitCounter
 
 ### System verification command
 
-<tt>(verify-system _S_</tt>
+<tt>(check-system _S_</tt>
 <tt>&nbsp; :input ((_i<sub>1</sub> δ<sub>1</sub>_)  ⋅⋅⋅ (_i<sub>m</sub> δ<sub>m</sub>_))</tt>
 <tt>&nbsp; :output ((_o<sub>1</sub> τ<sub>1</sub>_) ⋅⋅⋅ (_o<sub>n</sub> τ<sub>n</sub>_))</tt>
 <tt>&nbsp; :local ((_s<sub>1</sub> σ<sub>1</sub>_) ⋅⋅⋅ (_s<sub>p</sub> σ<sub>p</sub>_))</tt>
-<tt>&nbsp; :assumptions (_a<sub>1</sub> ⋅⋅⋅ a<sub>h</sub>_)</tt>
-<tt>&nbsp; :conjectures (_c<sub>1</sub> ⋅⋅⋅ c<sub>j</sub>_)</tt>
-<tt>&nbsp; :properties (_p<sub>1</sub> ⋅⋅⋅ p<sub>k</sub>_)</tt>
+<tt>&nbsp; :assumptions (_a<sub>1</sub> ⋅⋅⋅ a<sub>q</sub>_)</tt>
+<tt>&nbsp; :fairness (_f<sub>1</sub> ⋅⋅⋅ f<sub>h</sub>_)</tt>
+<tt>&nbsp; :reachable (_r<sub>1</sub> ⋅⋅⋅ r<sub>i</sub>_)</tt>
+<tt>&nbsp; :invariants (_p<sub>1</sub> ⋅⋅⋅ p<sub>k</sub>_)</tt>
 <tt>)</tt>
+
+<!-- <tt>&nbsp; :conjectures (_c<sub>1</sub> ⋅⋅⋅ c<sub>j</sub>_)</tt> -->
 
 
 where
@@ -635,26 +656,42 @@ where
 * each _o<sub>j</sub>_ is a renaming of the corresponding output variable of _S_ of sort _τ<sub>i</sub>_;
 * each _s<sub>j</sub>_ is a renaming of the corresponding local variable of _S_ of sort _σ<sub>i</sub>_;
 * each _a<sub>j</sub>_ is a triple of the form <tt>(_n<sub>j</sub> l<sub>j</sub> A<sub>j</sub>_)</tt>  
-* each _A<sub>j</sub>_ is a pLTL formula over input and local variables;
-* each _c<sub>j</sub>_ is a triple of the form <tt>(_n<sub>j</sub> l<sub>j</sub> C<sub>j</sub>_)</tt>
-* each _C<sub>j</sub>_ is a pLTL formula over input, output and local variables;
+  with <tt>_A<sub>j</sub>_</tt> a formula over input and local variables 
+  (called _environmental assumption_);
+* each _f<sub>j</sub>_ is a triple of the form <tt>(_n<sub>j</sub> l<sub>j</sub> F<sub>j</sub>_)</tt>
+  with <tt>_F<sub>j</sub>_</tt> a formula over input, output and local variables
+  (called _fairness condition_);
+* each _r<sub>j</sub>_ is a triple of the form <tt>(_n<sub>j</sub> l<sub>j</sub> R<sub>j</sub>_)</tt>
+  where <tt>_R<sub>j</sub>_</tt> is a formula over input, output and local variables
+  (called _reachability condition_);
 * each _p<sub>j</sub>_ is a triple of the form <tt>(_n<sub>j</sub> l<sub>j</sub> P<sub>j</sub>_)</tt>
-* each _P<sub>j</sub>_ is a pLTL formula over input, output and local variables;
+  where <tt>_P<sub>j</sub>_</tt> is a formula over input, output and local variables
+  (called _invariance condition_);
 * each _n<sub>j</sub>_ is fresh identifier 
 * each _l<sub>j</sub>_ is a string literal
-* a pLTL formula is an FOL formula with past LTL operators (**historically**, **previously**, **once**, ...) 
+* a formula is an (quantifier-free?) FOL formula over primed and unprimed variables 
+<!-- * each _c<sub>j</sub>_ is a triple of the form <tt>(_n<sub>j</sub> l<sub>j</sub> C<sub>j</sub>_)</tt> -->
+<!-- * each _C<sub>j</sub>_ is a formula over input, output and local variables; -->
 
-**Note:** The ids _n<sub>j</sub>_ are meant to be user-defined names for the assumption/conjecture/invariant. The strings _n<sub>j</sub>_ are labels that can be attached for convenience, especially when producing output.
+**Note:** The ids _n<sub>j</sub>_ are meant to be user-defined names for the corresponding condition. The strings _n<sub>j</sub>_ are labels that can be attached for convenience, especially when producing output.
+
 
 Let _I<sub>S</sub>_ and _T<sub>S</sub>_ be respectively the initial state condition and transition predicate of _S_.
 
-The command above succeeds if every property _P<sub>j</sub>_ is invariant for _S_ under the assumptions A<sub>1</sub> ∧ ⋅⋅⋅ ∧ _A<sub>n</sub>_, that is, if 
+Let _A = A<sub>1</sub> ∧ ⋅⋅⋅ ∧ A<sub>q</sub>_, _F = F<sub>1</sub> ∧ ⋅⋅⋅ ∧ F<sub>h</sub>_, _R = R<sub>1</sub> ∧ ⋅⋅⋅ ∧ R<sub>i</sub>_, _P = P<sub>1</sub> ∧ ⋅⋅⋅ ∧ P<sub>k</sub>_.
 
-_I<sub>S</sub> ∧ **always** T<sub>S</sub> ∧ **always** (A<sub>1</sub> ∧ ⋅⋅⋅ ∧ A<sub>n</sub>) ⇒ **always** (P<sub>1</sub> ∧ ⋅⋅⋅ ∧ P<sub>n</sub>)_
+The command above succeeds if both the following holds:
 
-is a valid LTL formula (over the chosen background theory).
+1. there is a trace of _S_ that satisfies all the environmental assumptions and fairness conditions, and reaches a state that satisfies all the reachability conditions; that is, if the following LTL formula is satisfiable (in the chosen background theory):
 
-Each conjecture _C<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that is, _(I<sub>S</sub> ∧ **always** T<sub>S</sub>) ∧ **always** (A<sub>1</sub> ∧ ⋅⋅⋅ ∧ A<sub>n</sub>) ⇒ **always** C<sub>i</sub>)_ is possibly valid. If it is indeed invariant, it may be used to help prove the properties _P_ invariant.
+   _I<sub>S</sub> ∧ **always** T<sub>S</sub> ∧ **always** A ∧ **always eventually** F ∧ **eventually** R_
+
+ 2. every property _P<sub>j</sub>_ is invariant for _S_ under the environmental assumptions and the fairness conditions; that is, if the following LTL formula is valid (in the chosen background theory):
+
+    _I<sub>S</sub> ∧ **always** T<sub>S</sub> ∧ **always** A ∧ **always eventually** F ⇒ **always** P_
+
+
+<!-- Each conjecture _C<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that is, _(I<sub>S</sub> ∧ **always** T<sub>S</sub>) ∧ **always** (A<sub>1</sub> ∧ ⋅⋅⋅ ∧ A<sub>n</sub>) ⇒ **always** C<sub>i</sub>)_ is possibly valid. If it is indeed invariant, it may be used to help prove the properties _P_ invariant. -->
 
 
 
@@ -803,7 +840,7 @@ Each conjecture _C<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that
   :input ( (inc Bool) (start Bool) )
   :output ( (n1 Int) (n2 Int) )
   :local ( (o0 Bool) (o1 Bool) (o2 Bool) )
-  :invariant ( (= n1 (count o2 o1 o0)) )
+  :inv ( (= n1 (count o2 o1 o0)) )
   :compose (
     (ThreeBitCounter inc start o0 o1 o2)
     (DelayedCounter inc start n2)
@@ -950,7 +987,7 @@ Each conjecture _C<sub>j</sub>_ is a _possible_ auxiliary invariant of _S_, that
 (define-system ThermostatController
   :input ( (switch SwitchPo) (up Bool) (down Bool) (in_temp Real) )
   :output ( (cool Bool) (heat Bool) (set_tempReal) )
-  :invariants (
+  :inv (
     (SetDesireTemp up down set_temp)
     (ControlTemp switch in_temp set_temp cool heat)
   )
